@@ -84,6 +84,12 @@ export interface RoomHostSummary {
    * 項目時為空陣列。
    */
   readonly ancestors?: readonly { readonly peerId: PeerId; readonly hostEpoch: number }[];
+  /** 最後一則被接受的公告記載的房間階段、參賽者數與人數上限。 */
+  readonly room?: {
+    readonly state: RoomAnnouncePayload['state'];
+    readonly playerCount: number;
+    readonly maxPlayers: number;
+  };
 }
 
 /** 房間頻道紀錄的送達路徑：rooms topic（Gossip）或 signaling 伺服器的定向轉送。 */
@@ -339,6 +345,15 @@ export class RoomDiscoveryTable {
   private readonly acks = new Map<RoomId, HostAckStore>();
   /** 本機追蹤的房主世代（trackHost）；一間房至多一位。 */
   private readonly tracked = new Map<RoomId, TrackedHost>();
+  /** 各房間指定保留的成員租約（retainLeases）。 */
+  private readonly retainedLeases = new Map<
+    RoomId,
+    {
+      readonly hostPeerId: PeerId;
+      readonly hostEpoch: number;
+      readonly retains: (peerId: PeerId) => boolean;
+    }
+  >();
   /** 各房間等候候選出現的 listeners。 */
   private readonly candidateWaiters = new Map<RoomId, Set<() => void>>();
   /** stop 之後為 true：不設定計時器。 */
@@ -632,6 +647,11 @@ export class RoomDiscoveryTable {
           hostEpoch: generation.predecessorEpoch,
         }))
         .reverse(),
+      room: {
+        state: entry.announcement.payload.state,
+        playerCount: entry.announcement.payload.playerCount,
+        maxPlayers: entry.announcement.payload.maxPlayers,
+      },
     };
   }
 
@@ -669,6 +689,18 @@ export class RoomDiscoveryTable {
     return [...target.record.leases]
       .filter(([, lease]) => isLive(lease, now))
       .map(([peerId]) => peerId);
+  }
+
+  /** 指定身分寫給指定房主世代、未到期的成員租約的入房嘗試識別；沒有這樣的租約時回傳空值。 */
+  leaseAttempt(
+    roomId: RoomId,
+    hostPeerId: PeerId,
+    hostEpoch: number,
+    peerId: PeerId,
+  ): string | null {
+    const now = this.now();
+    const lease = this.hostRecordFor(roomId, hostPeerId, hostEpoch, now)?.record.leases.get(peerId);
+    return lease !== undefined && isLive(lease, now) ? lease.signed.payload.admissionAttempt : null;
   }
 
   /**
@@ -1422,8 +1454,12 @@ export class RoomDiscoveryTable {
     if (existing !== undefined && message.timestamp < existing.signed.timestamp) return;
     const live = existing !== undefined && isLive(existing, now) ? existing : null;
     const corroborated = existing?.corroborated ?? false;
-    if (live === null && !corroborated)
-      this.reserveLeaseSlot(payload.roomId, record, active, payload.peerId, now);
+    if (
+      live === null &&
+      !corroborated &&
+      !this.reserveLeaseSlot(payload.roomId, record, active, payload, now)
+    )
+      return;
     const joined =
       active &&
       (live === null || live.signed.payload.admissionAttempt !== payload.admissionAttempt);
@@ -1574,33 +1610,60 @@ export class RoomDiscoveryTable {
   }
 
   /**
-   * 為新的成員租約騰出名額：先移除該房已過期的租約，未佐證且不在名冊上的租約達上限時移除最早收錄
-   * 的一筆。新租約本身是名冊成員時不受上限。
+   * 指定房主世代的租約名額滿時保留 retains 回傳 true 的成員租約（見 reserveLeaseSlot）。同一間房再次指定時
+   * 取代前一個；回傳的函式解除這一次指定。
+   */
+  retainLeases(
+    roomId: RoomId,
+    hostPeerId: PeerId,
+    hostEpoch: number,
+    retains: (peerId: PeerId) => boolean,
+  ): Unsubscribe {
+    const entry = { hostPeerId, hostEpoch, retains };
+    this.retainedLeases.set(roomId, entry);
+    return () => {
+      if (this.retainedLeases.get(roomId) === entry) this.retainedLeases.delete(roomId);
+    };
+  }
+
+  /**
+   * 為新的成員租約騰出名額：先移除該房已過期的租約，未佐證且不在名冊上的租約達上限時移除其中最早收錄、
+   * 沒有指定保留（retainLeases）的一筆；全部都保留時回傳 false，新租約不收錄。新租約本身是名冊成員時不受
+   * 上限。
    */
   private reserveLeaseSlot(
     roomId: RoomId,
     record: HostRecord,
     active: boolean,
-    peerId: PeerId,
+    payload: RoomPresencePayload,
     now: number,
-  ): void {
-    if (isRosterMember(record, peerId)) return;
+  ): boolean {
+    const { peerId } = payload;
+    if (isRosterMember(record, peerId)) return true;
     for (const [other, lease] of record.leases)
       if (other !== peerId && !isLive(lease, now)) {
         this.deleteLease(record, other);
         if (active) this.notifyLeft(roomId, other);
       }
+    const entry = this.retainedLeases.get(roomId);
+    const retained =
+      entry?.hostPeerId === payload.hostPeerId && entry.hostEpoch === payload.hostEpoch
+        ? entry
+        : undefined;
     let counted = 0;
     let evicted: [PeerId, LeaseRecord] | null = null;
     for (const [other, lease] of record.leases) {
       if (other === peerId || lease.corroborated || isRosterMember(record, other)) continue;
       counted++;
+      if (retained?.retains(other) === true) continue;
       if (evicted === null || leaseOlder(lease, other, evicted[1], evicted[0]))
         evicted = [other, lease];
     }
-    if (counted < ROOM_PRESENCE_MAX_PEERS || evicted === null) return;
+    if (counted < ROOM_PRESENCE_MAX_PEERS) return true;
+    if (evicted === null) return false;
     this.deleteLease(record, evicted[0]);
     if (active) this.notifyLeft(roomId, evicted[0]);
+    return true;
   }
 
   /**

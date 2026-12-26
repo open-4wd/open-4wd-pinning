@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "upstreamRepo": "xjustloveux/open-4wd",
-  "upstreamCommit": "6287dbdd97ae2673af894ad1c023d0400b9edaaf",
+  "upstreamCommit": "06e5f5965a94b564752e964bf21b535315169a8b",
   "semanticPackages": {
     "@orbitdb/core": "4.0.0",
     "libp2p": "3.3.7",
@@ -423,7 +423,7 @@
     {
       "path": "peer-discovery/room-discovery.ts",
       "upstream": "src/peer-discovery/room-discovery.ts",
-      "sha256": "a6bfe78de531bd3b4e4ffc656fd9fc83dba0730d49b55c9fd380345440fc3021"
+      "sha256": "b89afc317c296502f541d8f07688c3dc234d98f338fc40e2fb0a652215b0583d"
     },
     {
       "path": "peer-discovery/room-presence.ts",

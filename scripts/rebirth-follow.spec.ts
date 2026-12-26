@@ -444,7 +444,14 @@ describe('rebirth-follow：REBIRTH_RELEASE_TAG', () => {
   });
 
   it.each<[string, () => Partial<RebirthAnnouncement['source']>]>([
-    ['帳本位址', () => ({ ledgerAddress: startEnv['LEDGER_DB_ADDRESS']!.replace(/.$/u, 'x') })],
+    [
+      '帳本位址',
+      () => ({
+        ledgerAddress: startEnv['LEDGER_DB_ADDRESS']!.replace(/.$/u, (last) =>
+          last === 'x' ? 'y' : 'x',
+        ),
+      }),
+    ],
     ['commitment', () => ({ rebirthCommitment: 'a'.repeat(64) })],
   ])(
     '標籤的公告記載的來源%s與前一代的公告不同：以 follow-tag-not-on-path 停止',
