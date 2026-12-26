@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "upstreamRepo": "xjustloveux/open-4wd",
-  "upstreamCommit": "5c288e478945eada1039c512ac81f65b6dda74e5",
+  "upstreamCommit": "6dfe0d5831d20731c856f0003127f826f2460aec",
   "semanticPackages": {
     "@orbitdb/core": "4.0.0",
     "libp2p": "3.3.7",
@@ -448,7 +448,7 @@
     {
       "path": "peer-discovery/challenge-freshness.ts",
       "upstream": "src/peer-discovery/challenge-freshness.ts",
-      "sha256": "78f13a373b16dd2e0a803ebb5b7f6a669e8a56cec3ca2dfa4e527edb1209f74b"
+      "sha256": "5927a5bc789e2c2bf03e2488a31915f4b34f61ec18b91b9c8ede9ccc0eb737c6"
     },
     {
       "path": "peer-discovery/received-nonces.ts",

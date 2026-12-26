@@ -66,3 +66,25 @@ export function expiresAt(receivedAt: MonotonicMs, ttl: number): MonotonicMs {
 export function isExpired(receivedAt: MonotonicMs, ttl: number, now: MonotonicMs): boolean {
   return now >= expiresAt(receivedAt, ttl);
 }
+
+/** 已確認：最近一次直接確認還在有效時間內。 */
+export function isConfirmed(confirmedAt: MonotonicMs | null, now: MonotonicMs): boolean {
+  return confirmedAt !== null && now - confirmedAt < ROOM_CHALLENGE_VALID_MS;
+}
+
+/**
+ * 直接確認的依據：回帶、收到當時通過身分驗證的連線、目前房主經房間連線作證，以及這個分頁自己發布。
+ */
+export type ConfirmationBasis = 'echo' | 'link' | 'host' | 'local';
+
+/**
+ * 收到同一份計數的下一則訊息之後的確認時間：有直接依據時為這一則的收到時間，沒有時沿用原值。confirmedAt 為 null 代表
+ * 沒有直接確認過。
+ */
+export function confirmedAtAfter(
+  confirmedAt: MonotonicMs | null,
+  basis: ConfirmationBasis | null,
+  receivedAt: MonotonicMs,
+): MonotonicMs | null {
+  return basis === null ? confirmedAt : receivedAt;
+}
