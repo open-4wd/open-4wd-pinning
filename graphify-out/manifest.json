@@ -744,8 +744,8 @@
     "semantic_hash": "9307f685dcbde1df434bf97cf0a09fc7"
   },
   "scripts/issue-references.test.mjs": {
-    "ast_hash": "087036457998d31f2de12bb227201e2f",
-    "semantic_hash": "087036457998d31f2de12bb227201e2f"
+    "ast_hash": "f686727d78404479b7e48f2d0ece4750",
+    "semantic_hash": "f686727d78404479b7e48f2d0ece4750"
   },
   "scripts/ledger-checkpoint-listing.spec.ts": {
     "ast_hash": "fde2519f89755c90b59798f692d793bc",
@@ -812,8 +812,8 @@
     "semantic_hash": "5970de5b9232ca41e942fe31a222ad2d"
   },
   "scripts/rebirth-follow.spec.ts": {
-    "ast_hash": "84f53cd38ba2462c5455c08df0f763f4",
-    "semantic_hash": "84f53cd38ba2462c5455c08df0f763f4"
+    "ast_hash": "6b65fad24eddb1af5726900a4a5976ab",
+    "semantic_hash": "6b65fad24eddb1af5726900a4a5976ab"
   },
   "scripts/rebirth-follow.ts": {
     "ast_hash": "f5191e0d5fb2406dedc9c30df7a54ba5",
