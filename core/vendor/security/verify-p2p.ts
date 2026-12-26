@@ -17,6 +17,12 @@ export type P2pRejectReason =
   | 'invalid-signature'
   | 'nonce-capacity';
 
+/** 不看時戳的驗章入口的拒收原因。 */
+export type P2pSignatureRejectReason = Extract<
+  P2pRejectReason,
+  'malformed-message' | 'untrusted-peer' | 'invalid-signature'
+>;
+
 const TOLERANCE_MS = Protocol.security.P2P_MESSAGE_TIMESTAMP_TOLERANCE_SEC * 1000;
 
 function reject<E extends P2pRejectReason>(reason: E, now: () => number): Result<never, E> {
@@ -61,6 +67,33 @@ export function verifyP2PMessageAuthenticity<T>(
   if (!trustedPeers.has(signed.signer)) return reject('untrusted-peer', now);
   if (Math.abs(now() - signed.timestamp) > TOLERANCE_MS)
     return reject('timestamp-out-of-range', now);
+  return verifySignature(signed, now);
+}
+
+/**
+ * 驗證 envelope 結構、信任集合與簽章；不比較訊息時戳與本機時鐘，也不讀寫 replay state。供房間層的訊息使用，新鮮度由
+ * 簽署者序號與題目回帶判定。
+ *
+ * @param signed 不可信簽章 envelope。
+ * @param trustedPeers 允許的 signer 集合。
+ * @param now 本機牆鐘毫秒提供者，只用於安全日誌的時間。
+ * @returns payload 或結構化拒收原因。
+ */
+export function verifyP2PMessageSignature<T>(
+  signed: SignedPayload<T>,
+  trustedPeers: ReadonlySet<PeerId>,
+  now: () => number = Date.now,
+): Result<T, P2pSignatureRejectReason> {
+  if (!hasValidEnvelopeShape(signed)) return reject('malformed-message', now);
+  if (!trustedPeers.has(signed.signer)) return reject('untrusted-peer', now);
+  return verifySignature(signed, now);
+}
+
+/** 簽章長度正確而且驗章通過；驗章拋出例外時視為不通過。 */
+function verifySignature<T>(
+  signed: SignedPayload<T>,
+  now: () => number,
+): Result<T, 'invalid-signature'> {
   if (signed.signature.byteLength !== Protocol.security.ED25519_SIGNATURE_BYTES)
     return reject('invalid-signature', now);
   try {

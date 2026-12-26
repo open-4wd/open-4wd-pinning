@@ -4,6 +4,8 @@
  */
 import type { PeerId } from '@open4wd/interfaces';
 import { NonceSet } from '../security';
+import type { MonotonicMs } from '../security/protocol-stamps';
+import { ReceivedNonces } from './received-nonces';
 
 interface SourceState {
   nonces: NonceSet;
@@ -22,7 +24,7 @@ export class GossipGlobalAdmission {
   private verifications = 0;
 
   constructor(
-    /** 可測試替換的本機牆鐘。 */
+    /** 呼叫端提供的時鐘，單位為毫秒。 */
     private readonly now: () => number,
     /** 固定窗口長度。 */
     private readonly windowMs: number,
@@ -146,5 +148,53 @@ export class SourceNonceRegistry {
         oldestAt = state.lastSeen;
       }
     if (oldestSource !== undefined) this.states.delete(oldestSource);
+  }
+}
+
+/**
+ * 每個已驗證傳輸來源各一份的 nonce 去重紀錄，以本機收到的單調時間淘汰，不看訊息時戳。來源數滿時先移除沒有保留中紀錄的
+ * 來源，再淘汰最久沒有收錄的一個。
+ */
+export class ReceivedNonceRegistry {
+  /** 各來源的紀錄，依最近一次收錄的先後排列。 */
+  readonly #sources = new Map<PeerId, ReceivedNonces>();
+
+  constructor(
+    /** 本機單調時間。 */
+    private readonly monotonicNow: () => MonotonicMs,
+    /** 同時保留的來源上限。 */
+    private readonly maxSources: number,
+    /** 單一來源的筆數上限；滿時淘汰該來源最早收到的一筆。 */
+    private readonly maxNoncesPerSource: number,
+  ) {
+    if (!Number.isInteger(maxSources) || maxSources < 1)
+      throw new RangeError('maxSources must be a positive integer');
+    if (!Number.isInteger(maxNoncesPerSource) || maxNoncesPerSource < 1)
+      throw new RangeError('maxNoncesPerSource must be a positive integer');
+  }
+
+  /** 收錄一則驗章通過的訊息的 nonce；同一來源在保留期間內收過同一個時回傳 false。 */
+  admit(source: PeerId, nonce: Uint8Array): boolean {
+    const now = this.monotonicNow();
+    const held = this.#sources.get(source);
+    const nonces = held ?? new ReceivedNonces(this.maxNoncesPerSource);
+    if (!nonces.admit(nonce, now)) return false;
+    if (held === undefined && this.#sources.size >= this.maxSources) this.#makeRoom(now);
+    this.#sources.delete(source);
+    this.#sources.set(source, nonces);
+    return true;
+  }
+
+  /** 目前保留的來源數。 */
+  get size(): number {
+    return this.#sources.size;
+  }
+
+  /** 移除沒有保留中紀錄的來源；都有時淘汰最久沒有收錄的一個。 */
+  #makeRoom(now: MonotonicMs): void {
+    for (const [source, nonces] of this.#sources)
+      if (nonces.isIdle(now)) this.#sources.delete(source);
+    const [oldest] = this.#sources.keys();
+    if (this.#sources.size >= this.maxSources) this.#sources.delete(oldest!);
   }
 }

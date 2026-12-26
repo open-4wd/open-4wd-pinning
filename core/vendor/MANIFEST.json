@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "upstreamRepo": "xjustloveux/open-4wd",
-  "upstreamCommit": "06e5f5965a94b564752e964bf21b535315169a8b",
+  "upstreamCommit": "5c288e478945eada1039c512ac81f65b6dda74e5",
   "semanticPackages": {
     "@orbitdb/core": "4.0.0",
     "libp2p": "3.3.7",
@@ -413,7 +413,7 @@
     {
       "path": "peer-discovery/rate-limiter.ts",
       "upstream": "src/peer-discovery/rate-limiter.ts",
-      "sha256": "b4c80f01e52db58829abce9083bbdb104d024a81c474e9ab724aa34e7a59de2f"
+      "sha256": "fd16d567f22099da485d4b2fe0a7b2e473cb9b7ffb22342555ddd89e97f7c35b"
     },
     {
       "path": "peer-discovery/host-ack-store.ts",
@@ -438,12 +438,22 @@
     {
       "path": "peer-discovery/topic-subscriber.ts",
       "upstream": "src/peer-discovery/topic-subscriber.ts",
-      "sha256": "f84f80eb3f19bc59466490b3a14a9c03e54775136bb624b0118495a0e84e8f7c"
+      "sha256": "2b9fc615b0b62144f0945ecf9df288cb08baa7d33918d86cc68db6fea5a16ff4"
     },
     {
       "path": "peer-discovery/source-admission.ts",
       "upstream": "src/peer-discovery/source-admission.ts",
-      "sha256": "1caa59fefb9068ecdbfb9b16a8dd1509bc93ccf45e359a87ab99bbcc0f179918"
+      "sha256": "bb4818b4a6dcade058756e69ba2df238802263d62fdeb0ff67b856392d65a2a9"
+    },
+    {
+      "path": "peer-discovery/challenge-freshness.ts",
+      "upstream": "src/peer-discovery/challenge-freshness.ts",
+      "sha256": "78f13a373b16dd2e0a803ebb5b7f6a669e8a56cec3ca2dfa4e527edb1209f74b"
+    },
+    {
+      "path": "peer-discovery/received-nonces.ts",
+      "upstream": "src/peer-discovery/received-nonces.ts",
+      "sha256": "3d95fa7a6ee7d88163a5b0e80ee7e20a08dda9c3ca66a7c0a7510ccfd6835998"
     },
     {
       "path": "peer-discovery/peer-score.ts",
@@ -898,7 +908,7 @@
     {
       "path": "security/index.ts",
       "upstream": "src/security/index.ts",
-      "sha256": "1e7aca713ad88255674d5fa77ba3ac6c3217c6a35bc1f223cfc2783229a8f5e2"
+      "sha256": "5667c76e6e10ba56ae8a9b66c7962f3a7978695f4bd79d7b9d40a5e0704e2af9"
     },
     {
       "path": "security/sanitize-core.ts",
@@ -918,7 +928,17 @@
     {
       "path": "security/verify-p2p.ts",
       "upstream": "src/security/verify-p2p.ts",
-      "sha256": "7a2a7e6d891ccfd92d3971dd554ac67e7f08342eb74e2d64821e035b34d4aa49"
+      "sha256": "1e7e7249c55ab5d1bddd42311618f6d9ac4ef0ed16e5df2a2d11add07c653cd6"
+    },
+    {
+      "path": "security/protocol-stamps.ts",
+      "upstream": "src/security/protocol-stamps.ts",
+      "sha256": "75cf2bbfa7b98ef389d60cada09125638383c5d6b2e0b3311be2fd9f154b5463"
+    },
+    {
+      "path": "security/signer-sequence.ts",
+      "upstream": "src/security/signer-sequence.ts",
+      "sha256": "15652be420d47594b68d5ae3a302834514f6051e1f6c497f7f42efcae6ef5ba2"
     },
     {
       "path": "security/security-log.ts",

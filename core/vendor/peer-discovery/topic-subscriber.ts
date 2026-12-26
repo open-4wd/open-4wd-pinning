@@ -22,10 +22,15 @@
 import * as dagCbor from '@ipld/dag-cbor';
 import type { PeerId, SignedPayload } from '@open4wd/interfaces';
 import { Network, Protocol } from '@open4wd/system-constants';
-import { verifyP2PMessageAuthenticity } from '../security';
+import { verifyP2PMessageAuthenticity, verifyP2PMessageSignature } from '../security';
+import type { MonotonicMs } from '../security/protocol-stamps';
 import { appPeerIdFromLibp2pPeerId } from './identity';
 import { TopicRateLimiter } from './rate-limiter';
-import { GossipGlobalAdmission, SourceNonceRegistry } from './source-admission';
+import {
+  GossipGlobalAdmission,
+  ReceivedNonceRegistry,
+  SourceNonceRegistry,
+} from './source-admission';
 import type { Topic, TopicNamespace } from './topics';
 
 /** libp2p pubsub 服務的最小面（接線期以真實例餵入、測試以假件） */
@@ -114,6 +119,11 @@ export interface TopicSubscriberOptions {
   signalingRateMaxPerWindow?: number;
   /** 每一類 topic 各自同時追蹤的來源計數上限。 */
   rateMaxCounters?: number;
+  /**
+   * 本機單調時鐘。提供時收訊不看訊息時戳：驗章不比較時戳與本機時鐘，nonce 依收到的時間保留，每來源額度與全域額度的
+   * 窗口也用這個時鐘。省略時依訊息時戳與牆鐘判定。
+   */
+  monotonicNow?: () => MonotonicMs;
 }
 
 /** 單一 handler 訂閱 topic 時的選項。 */
@@ -129,7 +139,7 @@ export interface TopicSubscriptionOptions<T> {
 /** GossipSub 的 topic allowlist、schema、簽章、重放與限流 admission boundary。 */
 export class TopicSubscriber {
   /** 按 authenticated transport source 分隔的 replay nonce registry。 */
-  private readonly nonceRegistry: SourceNonceRegistry;
+  private readonly nonceRegistry: SourceNonceRegistry | ReceivedNonceRegistry;
   /** rooms topic 解碼前按底層驗證過的來源計的訊息配額。 */
   private readonly roomsRateLimiter: TopicRateLimiter;
   /** 所有 scope 的 signaling topic 合計、解碼前按底層驗證過的來源計的訊息配額。 */
@@ -141,9 +151,11 @@ export class TopicSubscriber {
   /** 每個正式 topic 已註冊的訂閱；每次 subscribe 各佔一筆。 */
   private readonly handlers = new Map<Topic, Set<HandlerEntry>>();
   /** 經 signaling 伺服器直送的 rooms topic 紀錄，按簽署者分隔的 replay nonce registry。 */
-  private readonly directNonceRegistry: SourceNonceRegistry;
+  private readonly directNonceRegistry: SourceNonceRegistry | ReceivedNonceRegistry;
   /** 經 signaling 伺服器直送的 rooms topic 紀錄按簽署者計的訊息配額（與 rooms topic 同一上限）。 */
   private readonly directRateLimiter: TopicRateLimiter;
+  /** 收訊不看訊息時戳。 */
+  private readonly ignoresTimestamps: boolean;
 
   /**
    * 建立 GossipSub admission boundary。
@@ -162,44 +174,39 @@ export class TopicSubscriber {
     /** 允許接收的 signer 活集合；陌生 signaling provider 可提供驗章型集合。 */
     private readonly trustedPeers: ReadonlySet<PeerId>,
     readonly topics: TopicNamespace,
-    /** 驗證訊息時效與 admission 窗口使用的牆鐘。 */
+    /** 驗證訊息時效與記錄安全日誌使用的牆鐘；沒有提供單調時鐘時，額度窗口也用它。 */
     private readonly now: () => number = Date.now,
     options: TopicSubscriberOptions = {},
   ) {
-    this.nonceRegistry = new SourceNonceRegistry(
-      now,
-      Network.peerDiscovery.GOSSIP_SOURCE_STATES_MAX,
-      Network.peerDiscovery.GOSSIP_NONCES_PER_SOURCE_MAX,
-    );
+    const { monotonicNow } = options;
+    this.ignoresTimestamps = monotonicNow !== undefined;
+    const windowNow = monotonicNow ?? now;
+    this.nonceRegistry = createNonceRegistry(now, monotonicNow);
     const rateWindowMs = options.rateWindowMs ?? Network.peerDiscovery.TOPIC_RATE_WINDOW_MS;
     const rateMaxCounters =
       options.rateMaxCounters ?? Network.peerDiscovery.TOPIC_RATE_COUNTERS_MAX;
     this.roomsRateLimiter = new TopicRateLimiter(
-      now,
+      windowNow,
       rateWindowMs,
       options.roomsRateMaxPerWindow ?? Network.peerDiscovery.TOPIC_RATE_MAX_PER_WINDOW,
       rateMaxCounters,
     );
     this.signalingRateLimiter = new TopicRateLimiter(
-      now,
+      windowNow,
       rateWindowMs,
       options.signalingRateMaxPerWindow ??
         Network.peerDiscovery.SIGNALING_TOPIC_RATE_MAX_PER_WINDOW,
       rateMaxCounters,
     );
-    this.directNonceRegistry = new SourceNonceRegistry(
-      now,
-      Network.peerDiscovery.GOSSIP_SOURCE_STATES_MAX,
-      Network.peerDiscovery.GOSSIP_NONCES_PER_SOURCE_MAX,
-    );
+    this.directNonceRegistry = createNonceRegistry(now, monotonicNow);
     this.directRateLimiter = new TopicRateLimiter(
-      now,
+      windowNow,
       rateWindowMs,
       options.roomsRateMaxPerWindow ?? Network.peerDiscovery.TOPIC_RATE_MAX_PER_WINDOW,
       rateMaxCounters,
     );
-    this.roomsAdmission = createGlobalAdmission(now);
-    this.signalingAdmission = createGlobalAdmission(now);
+    this.roomsAdmission = createGlobalAdmission(windowNow);
+    this.signalingAdmission = createGlobalAdmission(windowNow);
     this.pubsub.addEventListener('message', this.handleEvent);
   }
 
@@ -268,11 +275,9 @@ export class TopicSubscriber {
     const accepted = [...handlers].filter((entry) => acceptsPayload(entry, signed.payload));
     if (accepted.length === 0) return;
     if (!admission.admitVerification()) return;
-    const verified = verifyP2PMessageAuthenticity(signed, this.trustedPeers, this.now);
-    if (!verified.ok) return;
-    if (this.nonceRegistry.has(source, signed.nonce)) return;
+    if (!this.isAuthentic(signed)) return;
     // nonce 只在驗簽通過後收錄。
-    if (!this.nonceRegistry.commit(source, signed.nonce, signed.timestamp)) return;
+    if (!admitNonce(this.nonceRegistry, source, signed)) return;
     for (const entry of accepted) entry.handler(signed);
   };
 
@@ -293,7 +298,7 @@ export class TopicSubscriber {
       return null;
     }
     if (encoded.byteLength > Network.peerDiscovery.GOSSIP_MESSAGE_MAX_BYTES) return null;
-    if (!verifyP2PMessageAuthenticity(signed, this.trustedPeers, this.now).ok) return null;
+    if (!this.isAuthentic(signed)) return null;
     return signed as SignedPayload<T>;
   }
 
@@ -314,10 +319,16 @@ export class TopicSubscriber {
     if (topic !== this.topics.rooms || signed.signer !== from) return null;
     if (!this.directRateLimiter.shouldAccept(from, topic)) return null;
     const verified = this.verifyRelayed<T>(topic, signed);
-    if (verified === null || this.directNonceRegistry.has(from, verified.nonce)) return null;
-    return this.directNonceRegistry.commit(from, verified.nonce, verified.timestamp)
-      ? verified
-      : null;
+    if (verified === null) return null;
+    return admitNonce(this.directNonceRegistry, from, verified) ? verified : null;
+  }
+
+  /** 信任集合與簽章通過；依訊息時戳判定時，時戳也在容差內。 */
+  private isAuthentic(signed: SignedPayload<unknown>): boolean {
+    const verify = this.ignoresTimestamps
+      ? verifyP2PMessageSignature<unknown>
+      : verifyP2PMessageAuthenticity<unknown>;
+    return verify(signed, this.trustedPeers, this.now).ok;
   }
 
   /**
@@ -392,6 +403,31 @@ function acceptsPayload(entry: HandlerEntry, payload: unknown): boolean {
   } catch {
     return false;
   }
+}
+
+/** 以正式常數建立一份每來源去重紀錄；提供單調時鐘時依收到的時間保留。 */
+function createNonceRegistry(
+  now: () => number,
+  monotonicNow: (() => MonotonicMs) | undefined,
+): SourceNonceRegistry | ReceivedNonceRegistry {
+  const { GOSSIP_SOURCE_STATES_MAX, GOSSIP_NONCES_PER_SOURCE_MAX } = Network.peerDiscovery;
+  return monotonicNow === undefined
+    ? new SourceNonceRegistry(now, GOSSIP_SOURCE_STATES_MAX, GOSSIP_NONCES_PER_SOURCE_MAX)
+    : new ReceivedNonceRegistry(
+        monotonicNow,
+        GOSSIP_SOURCE_STATES_MAX,
+        GOSSIP_NONCES_PER_SOURCE_MAX,
+      );
+}
+
+/** 收錄驗章通過的訊息的 nonce；已收過，或依訊息時戳判定而容量已滿時回傳 false。 */
+function admitNonce(
+  registry: SourceNonceRegistry | ReceivedNonceRegistry,
+  source: PeerId,
+  { nonce, timestamp }: SignedPayload<unknown>,
+): boolean {
+  if (registry instanceof ReceivedNonceRegistry) return registry.admit(source, nonce);
+  return !registry.has(source, nonce) && registry.commit(source, nonce, timestamp);
 }
 
 /** 以正式常數建立一份 topic 類別的全域額度。 */

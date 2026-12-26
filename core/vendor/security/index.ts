@@ -14,9 +14,17 @@ export { NonceSet } from './nonce-set';
 export {
   verifyP2PMessage,
   verifyP2PMessageAuthenticity,
+  verifyP2PMessageSignature,
   verifyP2PMessageWithoutNonceCommit,
   type P2pRejectReason,
+  type P2pSignatureRejectReason,
 } from './verify-p2p';
+export {
+  SignerSequence,
+  SignerSequenceUnavailableError,
+  type SignerSequenceRange,
+  type SignerSequenceStore,
+} from './signer-sequence';
 export {
   APP_SECURITY_LOG,
   LocalSecurityLog,
