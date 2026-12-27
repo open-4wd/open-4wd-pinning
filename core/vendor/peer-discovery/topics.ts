@@ -13,13 +13,13 @@ import {
   isEmbeddedSigned,
   isHostLeftClosePayload,
   isRoomClosePayload,
-  isRoomHostAckPayload,
-  isRoomSuccessionRosterPayload,
   type RoomAnnouncePayload,
   type RoomClosePayload,
   type RoomSuccessionClaim,
   type RoomSuccessionLink,
 } from './room-succession';
+import { isRandomId } from './random-id';
+import { isHostAckPayload, isRosterPayload } from './succession-records';
 
 export type { RoomAnnouncePayload, RoomClosePayload, RoomSuccessionClaim, RoomSuccessionLink };
 
@@ -182,7 +182,7 @@ function isSuccessionRank(value: unknown): boolean {
 }
 
 /**
- * 繼任系譜一代與繼任證明共用的欄位：前任、前任世代、名冊與順位四個必填欄位，選填的前任關房（原因須為
+ * 繼任系譜一代與繼任證明共用的欄位：前任、前任世代、名冊、順位與接任識別五個必填欄位，選填的前任關房（原因須為
  * host-left），以及 extra 列出的選填欄位；沒有其他欄位。
  */
 function hasSuccessionLinkFields(
@@ -195,24 +195,26 @@ function hasSuccessionLinkFields(
     'predecessorEpoch',
     'roster',
     'rank',
+    'takeoverId',
     'predecessorClose',
     ...extra,
   ];
   const optional = ['predecessorClose', ...extra].filter((key) => value[key] !== undefined);
   return (
     keys.every((key) => allowed.includes(key)) &&
-    keys.length === 4 + optional.length &&
+    keys.length === 5 + optional.length &&
     isPeerId(value['predecessor']) &&
     isNonNegativeInteger(value['predecessorEpoch']) &&
     isSuccessionRank(value['rank']) &&
-    isEmbeddedSigned(value['roster'], isRoomSuccessionRosterPayload) &&
+    isRandomId(value['takeoverId']) &&
+    isEmbeddedSigned(value['roster'], isRosterPayload) &&
     (value['predecessorClose'] === undefined ||
       isEmbeddedSigned(value['predecessorClose'], isHostLeftClosePayload))
   );
 }
 
-/** 繼任系譜一代的封閉 schema：前任、前任世代、名冊、順位與選填的前任關房。 */
-function isSuccessionLink(value: unknown): value is RoomSuccessionLink {
+/** 繼任系譜一代的封閉 schema：前任、前任世代、名冊、順位、接任識別與選填的前任關房。 */
+export function isSuccessionLink(value: unknown): value is RoomSuccessionLink {
   return isRecord(value) && hasSuccessionLinkFields(value, []);
 }
 
@@ -239,7 +241,7 @@ function isAnnouncedAcks(value: unknown): boolean {
     Array.isArray(value) &&
     value.length >= 1 &&
     value.length <= ROOM_ANNOUNCE_ACKS_MAX &&
-    value.every((ack) => isEmbeddedSigned(ack, isRoomHostAckPayload))
+    value.every((ack) => isEmbeddedSigned(ack, isHostAckPayload))
   );
 }
 
@@ -295,8 +297,7 @@ function isRoomPayload(payload: unknown): payload is RoomTopicPayload {
     (payload['hostEpoch'] === 0
       ? payload['succession'] === undefined
       : isSuccessionClaim(payload['succession'])) &&
-    (payload['roster'] === undefined ||
-      isEmbeddedSigned(payload['roster'], isRoomSuccessionRosterPayload)) &&
+    (payload['roster'] === undefined || isEmbeddedSigned(payload['roster'], isRosterPayload)) &&
     (payload['acks'] === undefined || isAnnouncedAcks(payload['acks'])) &&
     (payload['signalingEndpoint'] === null ||
       (isBoundedString(

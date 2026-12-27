@@ -3,7 +3,7 @@
  */
 import type { PeerId } from '@open4wd/interfaces';
 import type { MonotonicMs, RandomId } from '../security/protocol-stamps';
-import { ROOM_PRESENCE_LEASE_TTL_MS, ROOM_REANNOUNCE_INTERVAL_MS } from './room-discovery';
+import { ROOM_PRESENCE_LEASE_TTL_MS, ROOM_REANNOUNCE_INTERVAL_MS } from './lease-timing';
 
 /** 一則訊息的回帶筆數上限。 */
 export const ROOM_ECHOES_MAX = 16;

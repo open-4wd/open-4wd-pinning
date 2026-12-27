@@ -40,6 +40,7 @@ import {
   instanceOf,
   mergeOutcome,
   predecessorInstanceOf,
+  rosterPeers,
   sameInstance,
   successorAt,
   verifyEmbeddedHostAck,
@@ -58,6 +59,7 @@ import type {
   RoomSuccessionClaim,
   RoomTopicPayload,
 } from './topics';
+import { ROOM_PRESENCE_LEASE_TTL_MS, ROOM_REANNOUNCE_INTERVAL_MS } from './lease-timing';
 
 /** 已通過 TopicSubscriber 驗簽、可進入公開房間表的公告。 */
 export type RoomAnnouncement = SignedPayload<RoomAnnouncePayload>;
@@ -1397,7 +1399,7 @@ export class RoomDiscoveryTable {
     if (entry === undefined) known.push(...(this.candidates.get(roomId)?.byKey.values() ?? []));
     return hostAckScope(
       known.map(lineageOf),
-      entry?.announcement.payload.roster?.payload.members ?? [],
+      rosterPeers(entry?.announcement.payload.roster?.payload ?? { members: [] }),
     );
   }
 
@@ -1428,7 +1430,7 @@ export class RoomDiscoveryTable {
     if (close !== undefined && close.timestamp < record.lastHostAnnounceAt) return false;
     if (liveEntry && close === undefined) return false;
     for (let rank = 1; rank < generation.rank; rank++) {
-      const earlier = successorAt(generation.members, generation.predecessor, rank)!;
+      const earlier = successorAt(rosterPeers(generation), generation.predecessor, rank)!;
       if (earlier === this.localPeerId) continue;
       const lease = record.leases.get(earlier);
       if (lease !== undefined && isLive(lease, now)) return false;
@@ -2078,7 +2080,7 @@ function successionRecord(
   claim: RoomSuccessionClaim,
   generations: readonly LineageGeneration[],
 ): SuccessionRecord {
-  return { claim, generations, members: [...claim.roster.payload.members] };
+  return { claim, generations, members: rosterPeers(claim.roster.payload) };
 }
 
 /** 公告附帶的繼任證明由遠到近的每一代；沒有附帶時為空陣列，結構不符時為 null。不驗簽章。 */
@@ -2247,11 +2249,7 @@ class MinHeap<T> {
   }
 }
 
-/** 房主端週期重公告的間隔（每 30s 重新公告覆蓋 ttl、同間隔掃過期） */
-export const ROOM_REANNOUNCE_INTERVAL_MS = 30_000;
-
-/** 公告／presence lease：涵蓋一分鐘級背景節流再保留一次喚醒與網路延遲餘裕。 */
-export const ROOM_PRESENCE_LEASE_TTL_MS = 4 * ROOM_REANNOUNCE_INTERVAL_MS;
+export { ROOM_PRESENCE_LEASE_TTL_MS, ROOM_REANNOUNCE_INTERVAL_MS };
 
 /** 自報 ttl 的生效上限，等於公告與成員租約的租約時間。 */
 export const ROOM_TTL_MAX_MS = ROOM_PRESENCE_LEASE_TTL_MS;

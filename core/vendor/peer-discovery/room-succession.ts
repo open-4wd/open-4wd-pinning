@@ -3,13 +3,28 @@
  * 簽署的繼任名冊、成員簽署的房主承認、繼任系譜，以及兩位並存房主的合併方向與分岔起點。發現表與房間協議
  * 共用本檔。
  */
-import * as dagCbor from '@ipld/dag-cbor';
-import { sha256 } from '@noble/hashes/sha2.js';
 import type { PeerId, Signature, SignedPayload } from '@open4wd/interfaces';
 import { Protocol } from '@open4wd/system-constants';
-import { lowercaseHex } from '../encoding/bytes';
+import { base64UrlToBytes, bytesToBase64Url } from '../encoding/base64url';
 import { verifySignedPayload } from '../key-manager/signed-payload';
 import { parseRoomId, type RoomId } from '../room-identity';
+import {
+  digestOf,
+  isHostBasis,
+  type Digest,
+  type HostInstance,
+  type RandomId,
+} from './protocol-values';
+import {
+  takeoverBasisOf,
+  type RoomHostAckPayload,
+  type RoomSuccessionRosterPayload,
+  type RosterMember,
+} from './succession-records';
+
+export { base64UrlToBytes, bytesToBase64Url };
+export { isHostBasis, type HostInstance };
+export type { RoomHostAckPayload, RoomSuccessionRosterPayload };
 
 /**
  * Gossip payload 內嵌的簽章 envelope：欄位與 SignedPayload 相同，nonce 與簽章以正規、不補位的
@@ -26,104 +41,8 @@ export interface EmbeddedSigned<T> {
   signature: string;
 }
 
-/**
- * 一位房主的一次接任：身分、房主世代與憑據。憑據是他接任所憑的前任名冊的內容摘要（rosterDigest）：同一身分在同一
- * 世代先後兩次憑不同的名冊接任時，憑據不同；兩次憑同一份名冊時三者都相同，本模組視為同一次接任。世代 0 以房號辨認，
- * 沒有憑據；世代大於 0 而來源沒有記載憑據時為 undefined。
- */
-export interface HostInstance {
-  readonly host: PeerId;
-  readonly epoch: number;
-  readonly basis: string | undefined;
-}
-
-/** 房主簽署的繼任名冊；名單每次變動都重簽，序號在同一房號與同一次接任內嚴格遞增。 */
-export interface RoomSuccessionRosterPayload {
-  type: 'room-succession-roster';
-  roomId: RoomId;
-  /** 名冊簽署者，也就是簽署當時的房主。 */
-  hostPeerId: PeerId;
-  /** 簽署當時的房主世代：建房為 0，每次繼任加 1。 */
-  hostEpoch: number;
-  /** 簽署者這一次接任的憑據（HostInstance）；世代 0 省略。 */
-  hostBasis?: string;
-  /** 名冊序號：同一次接任內嚴格遞增。 */
-  rosterSeq: number;
-  /**
-   * 移出序號：簽署者的同一次接任內從 0 起算；房主踢人、開賽前取消缺席成員，以及送出離開訊息的成員移出
-   * 名單時各加 1，其餘名單變動不變。名冊序號較大的名冊，移出序號不小於序號較小者。
-   */
-  exclusionSeq: number;
-  /** 參賽者依進房順序排列，含房主。 */
-  members: PeerId[];
-}
-
-/** 參賽者入房後簽給房主的承認：簽署者是指定房主世代房內的成員。 */
-export interface RoomHostAckPayload {
-  type: 'room-host-ack';
-  roomId: RoomId;
-  /** 簽署承認的成員。 */
-  peerId: PeerId;
-  /** 承認的房主；不是簽署者本人。 */
-  hostPeerId: PeerId;
-  hostEpoch: number;
-  /** 承認的房主那一次接任的憑據（HostInstance）；世代 0 省略。 */
-  hostBasis?: string;
-}
-
 /** 一間房保存與一次轉交的房主承認份數上限。 */
 export const ROOM_HOST_ACKS_MAX = 64;
-
-/** URL 安全的 base64 字母表。 */
-const BASE64URL_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
-
-/** 以正規、不補位的 base64url 編碼位元組。 */
-export function bytesToBase64Url(bytes: Uint8Array): string {
-  let out = '';
-  let index = 0;
-  for (; index + 2 < bytes.length; index += 3) {
-    const block = (bytes[index]! << 16) | (bytes[index + 1]! << 8) | bytes[index + 2]!;
-    out +=
-      BASE64URL_ALPHABET[(block >>> 18) & 63]! +
-      BASE64URL_ALPHABET[(block >>> 12) & 63]! +
-      BASE64URL_ALPHABET[(block >>> 6) & 63]! +
-      BASE64URL_ALPHABET[block & 63]!;
-  }
-  const rest = bytes.length - index;
-  if (rest === 1) {
-    const block = bytes[index]! << 16;
-    out += BASE64URL_ALPHABET[(block >>> 18) & 63]! + BASE64URL_ALPHABET[(block >>> 12) & 63]!;
-  } else if (rest === 2) {
-    const block = (bytes[index]! << 16) | (bytes[index + 1]! << 8);
-    out +=
-      BASE64URL_ALPHABET[(block >>> 18) & 63]! +
-      BASE64URL_ALPHABET[(block >>> 12) & 63]! +
-      BASE64URL_ALPHABET[(block >>> 6) & 63]!;
-  }
-  return out;
-}
-
-/** 解碼正規、不補位且恰好 length 位元組的 base64url；任何其他表示回傳 null。 */
-export function base64UrlToBytes(value: unknown, length: number): Uint8Array | null {
-  if (typeof value !== 'string' || value.length !== Math.ceil((length * 4) / 3)) return null;
-  const bytes = new Uint8Array(length);
-  let buffer = 0;
-  let bits = 0;
-  let written = 0;
-  for (const character of value) {
-    const digit = BASE64URL_ALPHABET.indexOf(character);
-    if (digit < 0) return null;
-    buffer = ((buffer << 6) | digit) & 0xffffff;
-    bits += 6;
-    if (bits >= 8) {
-      bits -= 8;
-      if (written >= length) return null;
-      bytes[written++] = (buffer >>> bits) & 0xff;
-    }
-  }
-  if (written !== length) return null;
-  return bytesToBase64Url(bytes) === value ? bytes : null;
-}
 
 /** 字串長度介於 1 與上限之間。 */
 function isBoundedString(value: unknown, maxChars: number): value is string {
@@ -154,79 +73,9 @@ function hasExactKeys(value: Record<string, unknown>, keys: readonly string[]): 
   );
 }
 
-/** 接任的憑據：世代 0 沒有，世代大於 0 時為小寫十六進位的 SHA-256 摘要。 */
-export function isHostBasis(value: unknown, hostEpoch: number): value is string | undefined {
-  return hostEpoch === 0
-    ? value === undefined
-    : typeof value === 'string' && /^[0-9a-f]{64}$/.test(value);
-}
-
 /** 有憑據時帶 hostBasis 欄位的物件；沒有時為空物件。 */
 export function hostBasisField(basis: string | undefined): { hostBasis?: string } {
   return basis === undefined ? {} : { hostBasis: basis };
-}
-
-/** 封閉 schema 中憑據欄位的鍵：物件帶有 hostBasis 時才列入，內容由 isHostBasis 檢查。 */
-function hostBasisKey(value: Record<string, unknown>): readonly string[] {
-  return 'hostBasis' in value ? ['hostBasis'] : [];
-}
-
-/** 繼任名冊 payload 的封閉 schema：名單 1 至每場人數上限位、不重複且含簽署的房主。 */
-export function isRoomSuccessionRosterPayload(
-  value: unknown,
-): value is RoomSuccessionRosterPayload {
-  if (
-    !isRecord(value) ||
-    !hasExactKeys(value, [
-      'type',
-      'roomId',
-      'hostPeerId',
-      'hostEpoch',
-      'rosterSeq',
-      'exclusionSeq',
-      'members',
-      ...hostBasisKey(value),
-    ]) ||
-    value['type'] !== 'room-succession-roster' ||
-    parseRoomId(value['roomId']) === null ||
-    !isPeerId(value['hostPeerId']) ||
-    !isNonNegativeInteger(value['hostEpoch']) ||
-    !isHostBasis(value['hostBasis'], value['hostEpoch']) ||
-    !isNonNegativeInteger(value['rosterSeq']) ||
-    !isNonNegativeInteger(value['exclusionSeq'])
-  )
-    return false;
-  const members = value['members'];
-  return (
-    Array.isArray(members) &&
-    members.length >= 1 &&
-    members.length <= Protocol.matchmaking.PLAYERS_PER_RACE_MAX &&
-    members.every(isPeerId) &&
-    new Set(members).size === members.length &&
-    members.includes(value['hostPeerId'])
-  );
-}
-
-/** 房主承認 payload 的封閉 schema：成員與房主是不同的身分。 */
-export function isRoomHostAckPayload(value: unknown): value is RoomHostAckPayload {
-  return (
-    isRecord(value) &&
-    hasExactKeys(value, [
-      'type',
-      'roomId',
-      'peerId',
-      'hostPeerId',
-      'hostEpoch',
-      ...hostBasisKey(value),
-    ]) &&
-    value['type'] === 'room-host-ack' &&
-    parseRoomId(value['roomId']) !== null &&
-    isPeerId(value['peerId']) &&
-    isPeerId(value['hostPeerId']) &&
-    value['peerId'] !== value['hostPeerId'] &&
-    isNonNegativeInteger(value['hostEpoch']) &&
-    isHostBasis(value['hostBasis'], value['hostEpoch'])
-  );
 }
 
 /** 讓位對象的封閉 schema：房主身分與房主世代。 */
@@ -318,12 +167,9 @@ export function verifyEmbeddedSigned<T>(embedded: EmbeddedSigned<T>): SignedPayl
   }
 }
 
-/** 名冊內容摘要：payload 的 dag-cbor 編碼取 SHA-256，以小寫十六進位表示。 */
-export function rosterDigest(payload: RoomSuccessionRosterPayload): string {
-  const encoded = dagCbor.encode(payload);
-  return lowercaseHex(
-    sha256(new Uint8Array(encoded.buffer, encoded.byteOffset, encoded.byteLength)),
-  );
+/** 名冊上的身分，依名冊順序。 */
+export function rosterPeers({ members }: { readonly members: readonly RosterMember[] }): PeerId[] {
+  return members.map(({ peerId }) => peerId);
 }
 
 /**
@@ -348,15 +194,17 @@ export interface LineageGeneration {
   readonly predecessorBasis: string | undefined;
   /** 這一代的繼任者：下一代的前任；最後一代為紀錄的房主。 */
   readonly successor: PeerId;
+  /** 繼任者這一次接任的憑據（takeoverBasisOf）。 */
+  readonly successorBasis: Digest;
   readonly rosterSeq: number;
   readonly exclusionSeq: number;
-  /** 這份名冊的內容摘要，也是繼任者這一次接任的憑據。 */
+  /** 這份名冊的內容摘要。 */
   readonly rosterDigest: string;
   /** 前任簽署這份名冊的時戳。 */
   readonly rosterTimestamp: number;
   readonly rank: number;
   /** 前任簽署的名冊成員（依名冊順序）。 */
-  readonly members: readonly PeerId[];
+  readonly members: readonly RosterMember[];
   /** 這一代附帶的前任關房。 */
   readonly close: EmbeddedSigned<RoomClosePayload> | undefined;
   /**
@@ -395,7 +243,7 @@ export interface HostLineage {
 
 /** 房主線的房主這一次接任；沒有系譜時憑據為 undefined。 */
 export function instanceOf({ host, epoch, generations }: HostLineage): HostInstance {
-  return { host, epoch, basis: generations.at(-1)?.rosterDigest };
+  return { host, epoch, basis: generations.at(-1)?.successorBasis };
 }
 
 /** 這一代前任的那一次接任。 */
@@ -428,7 +276,7 @@ export function announcedGenerations({
 
 /**
  * 繼任證明（含系譜）由遠到近的每一代：每一代的名冊由該代前任簽署、名冊上的房主是前任、房號相同、
- * 名冊世代等於前任世代，前任世代逐代加 1，名冊所載的接任憑據等於上一代名冊的摘要，繼任者是名冊上排在
+ * 名冊世代等於前任世代，前任世代逐代加 1，名冊所載的接任憑據等於上一代算出的接任憑據，繼任者是名冊上排在
  * 前任之後第 rank 位（最後一代的繼任者是 host）；附帶的前任關房由該代前任簽署、原因為 host-left、
  * 房號與世代相同，所載移出序號不大於名冊所載。任一代不符時回傳 null。不驗簽章。每一代前任最後已知的
  * 簽署時戳取附帶關房的時戳，沒有時為負無限大。
@@ -440,55 +288,147 @@ export function lineageGenerations(
 ): LineageGeneration[] | null {
   const links: readonly RoomSuccessionLink[] = [...(claim.lineage ?? []), claim];
   const generations: LineageGeneration[] = [];
-  for (let index = 0; index < links.length; index++) {
-    const link = links[index]!;
+  for (const [index, link] of links.entries()) {
     const next = links[index + 1];
-    const successor = next === undefined ? host : next.predecessor;
-    const roster = link.roster;
-    const close = link.predecessorClose;
-    if (
-      roster.signer !== link.predecessor ||
-      roster.payload.hostPeerId !== link.predecessor ||
-      roster.payload.roomId !== roomId ||
-      roster.payload.hostEpoch !== link.predecessorEpoch ||
-      (next !== undefined && next.predecessorEpoch !== link.predecessorEpoch + 1) ||
-      (index > 0 && roster.payload.hostBasis !== generations[index - 1]!.rosterDigest) ||
-      successorAt(roster.payload.members, link.predecessor, link.rank) !== successor
-    )
-      return null;
-    if (
-      close !== undefined &&
-      (close.signer !== link.predecessor ||
-        close.payload.reason !== 'host-left' ||
-        close.payload.roomId !== roomId ||
-        close.payload.hostEpoch !== link.predecessorEpoch ||
-        roster.payload.exclusionSeq < close.payload.exclusionSeq)
-    )
-      return null;
-    generations.push({
-      predecessor: link.predecessor,
-      predecessorEpoch: link.predecessorEpoch,
-      predecessorBasis: roster.payload.hostBasis,
-      successor,
-      rosterSeq: roster.payload.rosterSeq,
-      exclusionSeq: roster.payload.exclusionSeq,
-      rosterDigest: rosterDigest(roster.payload),
-      rosterTimestamp: roster.timestamp,
-      rank: link.rank,
-      members: roster.payload.members,
-      close,
-      lastTimestamp: close?.timestamp ?? Number.NEGATIVE_INFINITY,
-    });
+    if (next !== undefined && next.predecessorEpoch !== link.predecessorEpoch + 1) return null;
+    const generation = generationOf(
+      link,
+      next === undefined ? host : next.predecessor,
+      generations.at(-1)?.successorBasis,
+      roomId,
+    );
+    if (generation === null) return null;
+    generations.push(generation);
   }
   return generations;
 }
 
+/**
+ * 系譜的一代，條件見 lineageGenerations。successor 為這一代的繼任者；previousBasis 為上一代算出的接任憑據，沒有
+ * 上一代時省略、不核對名冊所載的接任憑據。不符時為 null。不驗簽章。
+ */
+function generationOf(
+  link: RoomSuccessionLink,
+  successor: PeerId,
+  previousBasis: string | undefined,
+  roomId: RoomId,
+): LineageGeneration | null {
+  const roster = link.roster;
+  const close = link.predecessorClose;
+  if (
+    roster.signer !== link.predecessor ||
+    roster.payload.hostPeerId !== link.predecessor ||
+    roster.payload.roomId !== roomId ||
+    roster.payload.hostEpoch !== link.predecessorEpoch ||
+    (previousBasis !== undefined && roster.payload.hostBasis !== previousBasis) ||
+    successorAt(rosterPeers(roster.payload), link.predecessor, link.rank) !== successor
+  )
+    return null;
+  if (
+    close !== undefined &&
+    (close.signer !== link.predecessor ||
+      close.payload.reason !== 'host-left' ||
+      close.payload.roomId !== roomId ||
+      close.payload.hostEpoch !== link.predecessorEpoch ||
+      roster.payload.exclusionSeq < close.payload.exclusionSeq)
+  )
+    return null;
+  const digest = digestOf(roster.payload);
+  return {
+    successorBasis: takeoverBasisOf({
+      roomId,
+      successor,
+      hostEpoch: link.predecessorEpoch + 1,
+      rosterDigest: digest,
+      rank: link.rank,
+      takeoverId: link.takeoverId,
+    }),
+    predecessor: link.predecessor,
+    predecessorEpoch: link.predecessorEpoch,
+    predecessorBasis: roster.payload.hostBasis,
+    successor,
+    rosterSeq: roster.payload.rosterSeq,
+    exclusionSeq: roster.payload.exclusionSeq,
+    rosterDigest: digest,
+    rosterTimestamp: roster.timestamp,
+    rank: link.rank,
+    members: roster.payload.members,
+    close,
+    lastTimestamp: close?.timestamp ?? Number.NEGATIVE_INFINITY,
+  };
+}
+
+/**
+ * 由世代 0 起逐代核對一位房主的完整系譜。每一代加入時核對世代等於已加入的代數（由 0 起逐代加 1、不超過房主世代）與
+ * 簽章；它的繼任者由下一代的前任得知，所以名冊、順位與接任憑據在下一代加入時核對，最後一代在 finish 以房主核對。
+ */
+export class LineageCheck {
+  readonly links: RoomSuccessionLink[] = [];
+  /** 已核對的各次接任的識別（hostKey）。 */
+  readonly #line: string[] = [];
+  /** 最近一代算出的接任憑據；世代 0 之前為 undefined。 */
+  #basis: string | undefined = undefined;
+
+  constructor(
+    /** 系譜所屬的房主這一次接任。 */
+    private readonly host: HostInstance & { readonly roomId: RoomId },
+  ) {}
+
+  /** 依序加入若干代；任一代不符時回傳 false，這個物件隨即作廢。 */
+  append(links: readonly RoomSuccessionLink[]): boolean {
+    return links.every((link) => {
+      const previous = this.links.at(-1);
+      if (
+        link.predecessorEpoch !== this.links.length ||
+        link.predecessorEpoch >= this.host.epoch ||
+        (previous !== undefined && !this.#settle(previous, link.predecessor)) ||
+        !linkSignaturesValid(link)
+      )
+        return false;
+      this.links.push(link);
+      return true;
+    });
+  }
+
+  /** 收齊：代數等於房主世代，最後一代的繼任者與接任憑據等於房主這一次接任時，回傳含房主的各次接任識別；不符時為 null。 */
+  finish(): string[] | null {
+    const last = this.links.at(-1);
+    if (
+      this.links.length !== this.host.epoch ||
+      (last !== undefined &&
+        (!this.#settle(last, this.host.host) || this.#basis !== this.host.basis))
+    )
+      return null;
+    return [...this.#line, hostKey(this.host.host, this.host.epoch, this.host.basis)];
+  }
+
+  /** 以繼任者核對一代並記下它的接任憑據。 */
+  #settle(link: RoomSuccessionLink, successor: PeerId): boolean {
+    const generation = generationOf(link, successor, this.#basis, this.host.roomId);
+    if (generation === null) return false;
+    const { predecessor, predecessorEpoch, predecessorBasis, successorBasis } = generation;
+    this.#line.push(hostKey(predecessor, predecessorEpoch, predecessorBasis));
+    this.#basis = successorBasis;
+    return true;
+  }
+}
+
+/** 由遠到近的各代（至少一代）組成繼任證明；lineage 只取最近 max 代。 */
+export function claimOf(links: readonly RoomSuccessionLink[], max = Infinity): RoomSuccessionClaim {
+  const earlier = links.slice(0, -1).slice(-max);
+  return { ...links.at(-1)!, ...(earlier.length === 0 ? {} : { lineage: earlier }) };
+}
+
 /** 繼任證明內嵌的名冊、前任關房與系譜上每一代名冊、前任關房的簽章都有效。 */
 export function claimSignaturesValid(claim: RoomSuccessionClaim): boolean {
-  return [...(claim.lineage ?? []), claim].every(
-    (link) =>
-      verifyEmbeddedSigned(link.roster) !== null &&
-      (link.predecessorClose === undefined || verifyEmbeddedSigned(link.predecessorClose) !== null),
+  return [...(claim.lineage ?? []), claim].every(linkSignaturesValid);
+}
+
+/** 系譜一代的名冊與附帶的前任關房的簽章都有效。 */
+function linkSignaturesValid({ roster, predecessorClose }: RoomSuccessionLink): boolean {
+  return (
+    verifyEmbeddedSigned(roster) !== null &&
+    (predecessorClose === undefined || verifyEmbeddedSigned(predecessorClose) !== null)
   );
 }
 
@@ -534,15 +474,14 @@ function divergenceOf(a: HostLineage, b: HostLineage): Divergence | null {
 
 /**
  * 同一前任世代的兩份繼任證明：名冊序號較大者勝；序號相同而名冊相同時順位較小者勝；序號相同而
- * 名冊不同時名冊摘要字典序較小者勝。
+ * 名冊不同時名冊摘要字典序較小者勝；名冊與順位都相同時接任憑據字典序較小者勝。
  */
-export function succeeds(
-  candidate: Pick<LineageGeneration, 'rosterSeq' | 'rosterDigest' | 'rank'>,
-  current: Pick<LineageGeneration, 'rosterSeq' | 'rosterDigest' | 'rank'>,
-): boolean {
+export function succeeds(candidate: Standing, current: Standing): boolean {
   if (candidate.rosterSeq !== current.rosterSeq) return candidate.rosterSeq > current.rosterSeq;
-  if (candidate.rosterDigest === current.rosterDigest) return candidate.rank < current.rank;
-  return candidate.rosterDigest < current.rosterDigest;
+  if (candidate.rosterDigest !== current.rosterDigest)
+    return candidate.rosterDigest < current.rosterDigest;
+  if (candidate.rank !== current.rank) return candidate.rank < current.rank;
+  return candidate.successorBasis < current.successorBasis;
 }
 
 /** 一份簽章已驗證、簽署者等於 peerId 的房主承認。 */
@@ -555,9 +494,25 @@ export function verifyEmbeddedHostAck(
   return ack.signer === ack.payload.peerId ? verifyEmbeddedSigned(ack) : null;
 }
 
-/** 公告者這一次接任的憑據：繼任證明的名冊摘要；沒有附證明時為 undefined。 */
-export function announcedBasis({ succession }: RoomAnnouncePayload): string | undefined {
-  return succession === undefined ? undefined : rosterDigest(succession.roster.payload);
+/** 繼任證明證明的那一次接任的憑據：host 憑 claim 在 roomId 接任。 */
+export function claimBasis(claim: RoomSuccessionLink, host: PeerId, roomId: RoomId): Digest {
+  return takeoverBasisOf({
+    roomId,
+    successor: host,
+    hostEpoch: claim.predecessorEpoch + 1,
+    rosterDigest: digestOf(claim.roster.payload),
+    rank: claim.rank,
+    takeoverId: claim.takeoverId,
+  });
+}
+
+/** 公告者這一次接任的憑據；沒有附繼任證明時為 undefined。 */
+export function announcedBasis({
+  succession,
+  hostPeerId,
+  roomId,
+}: RoomAnnouncePayload): Digest | undefined {
+  return succession === undefined ? undefined : claimBasis(succession, hostPeerId, roomId);
 }
 
 /**
@@ -641,8 +596,8 @@ function joinedAfter(
   return joined;
 }
 
-/** 一條線在分歧點那一代的根據：名冊序號、名冊摘要與名冊上的順位。 */
-type Standing = Pick<LineageGeneration, 'rosterSeq' | 'rosterDigest' | 'rank'>;
+/** 一條線在分歧點那一代的根據：名冊序號、名冊摘要、名冊上的順位，以及由分歧點接出的那一次接任的憑據。 */
+type Standing = Pick<LineageGeneration, 'rosterSeq' | 'rosterDigest' | 'rank' | 'successorBasis'>;
 
 /**
  * line 在分歧點 epoch 那一代 step 的根據：目前房主須能由分歧點的名冊，經線上房主各自簽署的名冊逐步交接而得；取世代
@@ -657,7 +612,7 @@ function standingOf(
   joined: ReadonlyMap<PeerId, number>,
 ): Standing | null {
   const hands = (generation: LineageGeneration, host: PeerId): boolean =>
-    generation.members.includes(host) &&
+    generation.members.some(({ peerId }) => peerId === host) &&
     !heldBeforeJoining(generation, joined.get(host), generation === step ? rivalSeq : null);
   const reachable = [line.host];
   for (const generation of [...line.generations].reverse())
@@ -665,15 +620,14 @@ function standingOf(
       reachable.unshift(generation.predecessor);
   const entry = reachable.find((host) => hands(step, host));
   if (entry === undefined) return null;
-  const { members, rosterSeq, rosterDigest: digest } = step;
-  const rank = successionRank(members, step.predecessor, entry);
-  return { rosterSeq, rosterDigest: digest, rank };
+  const { rosterSeq, rosterDigest, successorBasis } = step;
+  const rank = successionRank(rosterPeers(step), step.predecessor, entry);
+  return { rosterSeq, rosterDigest, rank, successorBasis };
 }
 
 /**
  * 名冊 generation 依序號或時戳是否不晚於名冊上一位成員的承認。joinedAt 是他簽過、對象與對方線上在分歧點之後的房主
- * 身分、世代、憑據都相同的承認（joinedAfter）中最晚的簽署時戳；沒有時為 undefined，回傳 false。憑同一份名冊先後接任
- * 兩次時憑據相同，給任何一次的承認都計入。有 joinedAt 時，下列任一項成立即為 true：
+ * 身分、世代、憑據都相同的承認（joinedAfter）中最晚的簽署時戳；沒有時為 undefined，回傳 false。有 joinedAt 時，下列任一項成立即為 true：
  * - generation 由分歧點交出，名冊序號不大於對方接任所憑的分歧點名冊的序號 rivalSeq。兩份的簽署者與憑據相同，憑
  *   rivalSeq 那份名冊的接任都在它簽署之後。其餘各代的 rivalSeq 為 null。
  * - 名冊的簽署時戳不晚於 joinedAt。
@@ -717,11 +671,11 @@ function joinedAfterTakeover(
 /**
  * 兩位並存房主誰讓誰。輸入相同時對調兩方得到相同的勝方。acks 是同一房號、簽章已驗證的房主承認。依序：
  * 1. 找分歧點（divergenceOf）：兩條線上世代最大的共同接任。沒有時為 unrelated。以下「進過對方那條線」指簽過
- *    承認、對象的身分、世代與憑據和對方在分歧點之後的一位房主相同；憑同一份名冊先後接任兩次時，兩次的承認都算。
+ *    承認、對象和對方在分歧點之後的一位房主是同一次接任。
  * 2. 一方以分歧點為目前房主：他沒有進過對方那條線，而且公告時戳晚於對方那一代所記他最後已知的簽署時戳時由他勝，
  *    其餘由對方勝。
  * 3. 兩方都由分歧點接出：各自計算在分歧點那一代的根據（standingOf）。接手者進過對方那條線時，不晚於最後一次的
- *    名冊（heldBeforeJoining）不能使他接任，其餘名冊照常；憑不同名冊的另一次接任收過的承認不列入。只有一方有根據時
+ *    名冊（heldBeforeJoining）不能使他接任，其餘名冊照常；另一次接任收過的承認不列入。只有一方有根據時
  *    由他勝；都沒有時，目前房主本人沒有在接任所憑的名冊之後進過對方那條線的一方勝，兩位都進過時承認較晚的一方輸。
  * 4. 分歧點的承認：兩方憑他簽署的不同名冊接任，而他只進過其中一方那條線時，由那一方勝。
  * 5. 其餘依同一前任世代的競爭規則（succeeds）比較兩方的根據；沒有根據，或兩方的根據是同一位房主時，比較兩方在
@@ -856,6 +810,8 @@ export interface RoomSuccessionClaim {
   roster: EmbeddedSigned<RoomSuccessionRosterPayload>;
   /** 從 1 起算：在名冊中排在前任之後第幾位（循環序）。 */
   rank: number;
+  /** 接任者為這一次接任產生的隨機識別。 */
+  takeoverId: RandomId;
   /** 前任簽署、原因為 host-left 的關房。 */
   predecessorClose?: EmbeddedSigned<RoomClosePayload>;
   /**
@@ -875,6 +831,8 @@ export interface RoomSuccessionLink {
   roster: EmbeddedSigned<RoomSuccessionRosterPayload>;
   /** 從 1 起算：繼任者在名冊中排在前任之後第幾位（循環序）。 */
   rank: number;
+  /** 接任者為這一次接任產生的隨機識別。 */
+  takeoverId: RandomId;
   /** 前任簽署、原因為 host-left 的關房。 */
   predecessorClose?: EmbeddedSigned<RoomClosePayload>;
 }

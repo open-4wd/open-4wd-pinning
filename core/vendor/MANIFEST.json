@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "upstreamRepo": "xjustloveux/open-4wd",
-  "upstreamCommit": "b52407bb48c56b25d2b6cab83704bd89f82aece5",
+  "upstreamCommit": "603b4af3080faa381aef2d267a23cb6502507743",
   "semanticPackages": {
     "@orbitdb/core": "4.0.0",
     "libp2p": "3.3.7",
@@ -408,7 +408,7 @@
     {
       "path": "peer-discovery/topics.ts",
       "upstream": "src/peer-discovery/topics.ts",
-      "sha256": "04ea5a68aedf440031c322185cfd410849064d9954a60123d546044a3eba9529"
+      "sha256": "c162de8d7aed07e63391bfdaf9d30bc06b1ed12d4dce61da711fd8f02219c21f"
     },
     {
       "path": "peer-discovery/rate-limiter.ts",
@@ -418,12 +418,12 @@
     {
       "path": "peer-discovery/host-ack-store.ts",
       "upstream": "src/peer-discovery/host-ack-store.ts",
-      "sha256": "4cb5c0e2f1fa6fb36738cce5193adf5588f247cf314a157202ef654b5d013439"
+      "sha256": "02d05e639e46d389177f7432a4a514f3cf5a00d9367aafb804dda6546782d900"
     },
     {
       "path": "peer-discovery/room-discovery.ts",
       "upstream": "src/peer-discovery/room-discovery.ts",
-      "sha256": "b89afc317c296502f541d8f07688c3dc234d98f338fc40e2fb0a652215b0583d"
+      "sha256": "d747c3dffe7ddedc4744017b3c6ad02dedc6ffab7326681e315d227753ca3689"
     },
     {
       "path": "peer-discovery/room-presence.ts",
@@ -433,7 +433,7 @@
     {
       "path": "peer-discovery/room-succession.ts",
       "upstream": "src/peer-discovery/room-succession.ts",
-      "sha256": "9a77d736fcc74de795027a1758f87e0060e528df522ee6d0a3380bd74a3a6382"
+      "sha256": "c6ee0d47e9e3b61095f7bf31d9c1a18b67decabbff4cfef56be6e8bfb8701536"
     },
     {
       "path": "peer-discovery/topic-subscriber.ts",
@@ -448,12 +448,32 @@
     {
       "path": "peer-discovery/challenge-freshness.ts",
       "upstream": "src/peer-discovery/challenge-freshness.ts",
-      "sha256": "5927a5bc789e2c2bf03e2488a31915f4b34f61ec18b91b9c8ede9ccc0eb737c6"
+      "sha256": "1b8ca123f92430bc5637ca59327b753e7489717d41e1061688b71d5feea4343f"
     },
     {
       "path": "peer-discovery/received-nonces.ts",
       "upstream": "src/peer-discovery/received-nonces.ts",
       "sha256": "3d95fa7a6ee7d88163a5b0e80ee7e20a08dda9c3ca66a7c0a7510ccfd6835998"
+    },
+    {
+      "path": "peer-discovery/random-id.ts",
+      "upstream": "src/peer-discovery/random-id.ts",
+      "sha256": "e44ef831470dddbccf16db32fce093ef527df1808c1649348e5b22a2091e7462"
+    },
+    {
+      "path": "peer-discovery/lease-timing.ts",
+      "upstream": "src/peer-discovery/lease-timing.ts",
+      "sha256": "e024c5fd6aa05061916175799fc4a1f923d95c40fdb4d59932bcfa80cd4cbeb7"
+    },
+    {
+      "path": "peer-discovery/protocol-values.ts",
+      "upstream": "src/peer-discovery/protocol-values.ts",
+      "sha256": "4a5244f4b7812cff6d8b126bee45f8efc3e252f949c001bcee400f6858c11d01"
+    },
+    {
+      "path": "peer-discovery/succession-records.ts",
+      "upstream": "src/peer-discovery/succession-records.ts",
+      "sha256": "31afdf70b311251f8ebb43b2dc5e0c046c979bc99fa73d215b54be7cefd814dc"
     },
     {
       "path": "peer-discovery/peer-score.ts",
@@ -644,6 +664,11 @@
       "path": "encoding/canonical-object.ts",
       "upstream": "src/encoding/canonical-object.ts",
       "sha256": "6a8b068a31c8a40bead6683e0b5b3e0ec822c83a72fb8b5eaf0e5220a684c179"
+    },
+    {
+      "path": "encoding/base64url.ts",
+      "upstream": "src/encoding/base64url.ts",
+      "sha256": "b155055d774c6c0921ffa260b35f26ae6658d7c9dd7b1dcc6001ae363afa3997"
     },
     {
       "path": "system-constants/index.ts",

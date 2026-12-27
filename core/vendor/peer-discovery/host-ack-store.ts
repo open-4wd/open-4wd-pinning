@@ -49,7 +49,7 @@ export function hostAckScope(
     for (const { host, epoch, basis } of instancesOf(line)) hosts.add(hostKey(host, epoch, basis));
     signers.add(line.host);
     for (const { members: listed } of line.generations)
-      for (const member of listed) signers.add(member);
+      for (const { peerId } of listed) signers.add(peerId);
   }
   return { signers, hosts };
 }
