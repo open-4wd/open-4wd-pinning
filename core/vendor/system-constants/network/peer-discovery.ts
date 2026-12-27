@@ -68,6 +68,10 @@ export const GOSSIP_ICE_CANDIDATES_PER_MESSAGE_MAX = 16;
 export const GOSSIP_ICE_BATCH_BYTES_MAX = 32_768;
 /** Gossip 信令每個工作階段同時保留的合併候選狀態筆數上限（每個合併組一筆）。 */
 export const GOSSIP_ICE_BATCH_GROUPS_MAX = 128;
+/** 簽署者序號一次向持久儲存預留的數量。 */
+export const SIGNER_SEQUENCE_RANGE_SIZE = 256;
+/** 剩餘的簽署者序號不多於這個數量時在背景預留下一段。 */
+export const SIGNER_SEQUENCE_LOW_WATER = 64;
 export const GOSSIP_PAYLOAD_MAX_DEPTH = 8;
 export const GOSSIP_PAYLOAD_MAX_ENTRIES = 512;
 export const GOSSIP_STRING_MAX_BYTES = 32_768;

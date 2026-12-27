@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "upstreamRepo": "xjustloveux/open-4wd",
-  "upstreamCommit": "603b4af3080faa381aef2d267a23cb6502507743",
+  "upstreamCommit": "a0351fa9bb4610c83c85650002948e9929c68345",
   "semanticPackages": {
     "@orbitdb/core": "4.0.0",
     "libp2p": "3.3.7",
@@ -533,7 +533,7 @@
     {
       "path": "signaling-service/signal-envelope.ts",
       "upstream": "src/signaling-service/signal-envelope.ts",
-      "sha256": "d65c11f7d08e9201419a649e7ee758f1cfbca23c81aeacb2ebc9366dae887c02"
+      "sha256": "a67ef66f383f9616ab1b2ea229d9bfb8c7f4ee2bbbe5df45e7b37c046e816d9a"
     },
     {
       "path": "lazy-module.ts",
@@ -748,7 +748,7 @@
     {
       "path": "system-constants/network/peer-discovery.ts",
       "upstream": "src/system-constants/network/peer-discovery.ts",
-      "sha256": "c14643f74007437825f30afab6d5301c1db9720ea500b5c7eafd8c546281356f"
+      "sha256": "a436f9ad4f37188ec21d0cee5f93b4b39c996e56568212a3f28123eb189fa198"
     },
     {
       "path": "system-constants/network/providers.ts",
@@ -758,7 +758,7 @@
     {
       "path": "system-constants/network/sync.ts",
       "upstream": "src/system-constants/network/sync.ts",
-      "sha256": "b2d4b2a3de66d21f3ea94ec2e6496680f97ad9f28a407eeffade285b31ee8d98"
+      "sha256": "2aa69ece7f5e0038aea632f2bd4e87b29d6ad20029869769150fc71e35bd353d"
     },
     {
       "path": "system-constants/network/versioning.ts",
@@ -963,7 +963,7 @@
     {
       "path": "security/signer-sequence.ts",
       "upstream": "src/security/signer-sequence.ts",
-      "sha256": "15652be420d47594b68d5ae3a302834514f6051e1f6c497f7f42efcae6ef5ba2"
+      "sha256": "20b47267a4ccd098137f8820a41e3173b03e6834b446979d159e0d32f75370a1"
     },
     {
       "path": "security/security-log.ts",

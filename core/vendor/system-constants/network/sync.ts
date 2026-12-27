@@ -52,6 +52,13 @@ export const ROOM_INGRESS_MESSAGE_REFILL_PER_SECOND = 32;
 export const ROOM_INGRESS_TOKEN_BUCKET_BYTES = 320 * 1024;
 export const ROOM_INGRESS_BYTE_REFILL_PER_SECOND = 256 * 1024;
 /**
+ * 計算入房內容的送達時限時採用的線路速度，每秒位元組數（約 262 kbps）。一則 DATA_CHANNEL_MESSAGE_FALLBACK_BYTES 位元組的
+ * 訊息以這個速度送完需 2 秒。
+ */
+export const ROOM_PAGE_BYTES_PER_SECOND_MIN = 32 * 1024;
+/** 房間連線送出一則分則內容後，沒有收到對端的回覆時重送同一則的間隔；短於入房時限中 10 秒的餘裕。 */
+export const ROOM_PAGE_RESEND_MS = 6_000;
+/**
  * 入房 OPAQUE、入房時轉送的發現表紀錄、房間狀態與 Ready 聲明等高成本 room wire 的獨立 quota。成員從房主
  * 收到的這類訊息是入房至多 5 則（OPAQUE 3 則、入房結果與發現表紀錄各 1 則）、房間狀態一般送出額度（容量
  * 3、每秒 2）、準備階段轉換送出額度（容量 2、每秒 2）與關閉時的一則：容量 5 + 3 + 2 + 1 = 11，每秒補充

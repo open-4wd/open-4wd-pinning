@@ -2,14 +2,9 @@
  * 簽署者序號：同一身分的訊息序號、入房序號與聊天序號共用的嚴格遞增計數。序號一段一段向持久儲存預留，預留成功之後才
  * 使用；使用中的紀錄只在記憶體。
  */
+import { Network } from '@open4wd/system-constants';
 import type { PeerId } from '@open4wd/interfaces';
 import type { RandomId, SignerStamp } from './protocol-stamps';
-
-/** 一次預留的序號數量。 */
-export const SIGNER_SEQUENCE_RANGE_SIZE = 256;
-
-/** 剩餘序號不多於這個數量時在背景預留下一段。 */
-export const SIGNER_SEQUENCE_LOW_WATER = 64;
 
 /** 一段已寫入持久儲存、只由取得者使用的序號：first 到 last，含兩端。 */
 export interface SignerSequenceRange {
@@ -77,7 +72,8 @@ export class SignerSequence {
       const stamp = this.#draw(above);
       if (stamp !== null) {
         // 背景預留的失敗由用完之後的下一次取用回報。
-        if (this.remaining <= SIGNER_SEQUENCE_LOW_WATER) this.#reserve(0).catch(() => undefined);
+        if (this.remaining <= Network.peerDiscovery.SIGNER_SEQUENCE_LOW_WATER)
+          this.#reserve(0).catch(() => undefined);
         return stamp;
       }
       await this.#reserve(above);
@@ -106,7 +102,11 @@ export class SignerSequence {
   /** 向儲存預留並收下大於 above 的一段。 */
   async #load(above: number): Promise<void> {
     try {
-      const range = await this.store.reserve(this.peerId, SIGNER_SEQUENCE_RANGE_SIZE, above);
+      const range = await this.store.reserve(
+        this.peerId,
+        Network.peerDiscovery.SIGNER_SEQUENCE_RANGE_SIZE,
+        above,
+      );
       if (!isUsable(range, above)) throw new RangeError('signer sequence range is invalid');
       this.#ranges.push(range);
     } catch (error) {
