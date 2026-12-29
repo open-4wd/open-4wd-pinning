@@ -21,8 +21,8 @@ export const PINNED_PACKAGES = [
   '@libp2p/ping',
   '@libp2p/websockets',
   '@libp2p/webrtc',
-  '@chainsafe/libp2p-noise',
-  '@chainsafe/libp2p-yamux',
+  '@libp2p/noise',
+  '@libp2p/yamux',
   '@multiformats/multiaddr',
 ] as const;
 

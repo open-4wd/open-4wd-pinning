@@ -1,32 +1,32 @@
 {
   "schemaVersion": 1,
   "upstreamRepo": "xjustloveux/open-4wd",
-  "upstreamCommit": "c473a57c6228c92cde9b383422a2503914fd4a8c",
+  "upstreamCommit": "ed3eabcd2f0727cf6797a5337712f8de8bb8a21e",
   "semanticPackages": {
     "@orbitdb/core": "4.0.0",
-    "libp2p": "3.3.7",
-    "helia": "7.1.2",
-    "@helia/libp2p": "1.0.7",
-    "@helia/bitswap": "4.0.7",
-    "multiformats": "14.0.5",
+    "libp2p": "3.6.2",
+    "helia": "7.2.2",
+    "@helia/libp2p": "2.2.1",
+    "@helia/bitswap": "4.0.23",
+    "multiformats": "14.0.8",
     "@ipld/dag-cbor": "10.0.1",
     "@noble/hashes": "2.2.0",
     "@noble/curves": "2.2.0",
     "@scure/base": "2.2.0",
     "@scure/bip39": "2.2.0",
-    "@libp2p/crypto": "5.1.22",
-    "@libp2p/peer-id": "6.0.13",
-    "@libp2p/bootstrap": "12.0.28",
-    "@libp2p/circuit-relay-v2": "4.2.10",
-    "@libp2p/gossipsub": "16.1.0",
-    "@libp2p/identify": "4.1.11",
-    "@libp2p/kad-dht": "16.4.1",
-    "@libp2p/memory": "2.0.25",
-    "@libp2p/ping": "3.1.10",
-    "@libp2p/websockets": "10.1.18",
-    "@libp2p/webrtc": "6.0.28",
-    "@chainsafe/libp2p-noise": "17.0.0",
-    "@chainsafe/libp2p-yamux": "8.0.1",
+    "@libp2p/crypto": "5.2.2",
+    "@libp2p/peer-id": "6.0.20",
+    "@libp2p/bootstrap": "12.0.44",
+    "@libp2p/circuit-relay-v2": "4.2.22",
+    "@libp2p/gossipsub": "17.2.9",
+    "@libp2p/identify": "4.1.23",
+    "@libp2p/kad-dht": "16.4.16",
+    "@libp2p/memory": "2.0.36",
+    "@libp2p/ping": "3.1.22",
+    "@libp2p/websockets": "10.1.31",
+    "@libp2p/webrtc": "8.0.5",
+    "@libp2p/noise": "17.0.16",
+    "@libp2p/yamux": "8.0.16",
     "@multiformats/multiaddr": "13.0.3"
   },
   "files": [
@@ -203,7 +203,12 @@
     {
       "path": "ledger/ipfs-node.ts",
       "upstream": "src/ledger/ipfs-node.ts",
-      "sha256": "3ae4dca2bd872a05a6afb2d8dab7c5954b81b18aeca9202e9db29edc7b664c95"
+      "sha256": "117b3d02d32c8ea63d0b61e5bf1e71b8ac47fa15e06e350553a5f3530fa53ec9"
+    },
+    {
+      "path": "ledger/attach-libp2p.ts",
+      "upstream": "src/ledger/attach-libp2p.ts",
+      "sha256": "7d01884da7f9603ac3b4103db75fdaa792daf9d13b2f34d90c71dff214b6c797"
     },
     {
       "path": "ledger/pinned-blocks.ts",
@@ -393,7 +398,7 @@
     {
       "path": "peer-discovery/node-config.ts",
       "upstream": "src/peer-discovery/node-config.ts",
-      "sha256": "b75c0bacebc8f22c500e8899dd1bcb24dff408c6fd66f14671ee53a7d7acc45a"
+      "sha256": "b5dd1e64f4c3e4ec447aa2351b99152ca628eff53435311ffcf75fd2d710ee37"
     },
     {
       "path": "peer-discovery/dht.ts",
