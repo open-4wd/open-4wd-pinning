@@ -82,6 +82,7 @@
     "peer-discovery/host-ack-store.ts",
     "peer-discovery/room-discovery.ts",
     "peer-discovery/room-presence.ts",
+    "peer-discovery/presence-schedule.ts",
     "peer-discovery/room-succession.ts",
     "peer-discovery/topic-subscriber.ts",
     "peer-discovery/source-admission.ts",

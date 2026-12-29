@@ -6,11 +6,11 @@ import { sha256 } from '@noble/hashes/sha2.js';
 import type { PeerId, SignedPayload } from '@open4wd/interfaces';
 import { Network, Protocol } from '@open4wd/system-constants';
 import { lowercaseHex } from '../encoding/bytes';
-import { ROOM_ECHOES_MAX, type ChallengeEcho } from './challenge-freshness';
+import { type ChallengeEcho } from './challenge-freshness';
 import { isRandomId } from './random-id';
 import { parseRoomId, type RoomId } from '../room-identity';
 
-export { ROOM_ECHOES_MAX, ROOM_RECORD_TTL_MAX_MS, type ChallengeEcho } from './challenge-freshness';
+export { ROOM_TTL_MAX_MS, type ChallengeEcho } from './challenge-freshness';
 export { isRandomId, RANDOM_ID_BYTES } from './random-id';
 export type { MonotonicMs, RandomId, SignerStamp } from '../security/protocol-stamps';
 
@@ -136,7 +136,10 @@ export function isHostInstanceRef(value: unknown): value is HostInstanceRef {
 /** 題目回帶的封閉 schema：1 至 ROOM_ECHOES_MAX 筆，對象不重複，不含 self。 */
 export function areEchoes(value: unknown, self: unknown): value is ChallengeEcho[] {
   if (
-    !listOf((echo) => isClosed(echo, { to: isPeer, challenge: isRandomId }), ROOM_ECHOES_MAX)(value)
+    !listOf(
+      (echo) => isClosed(echo, { to: isPeer, challenge: isRandomId }),
+      Network.peerDiscovery.ROOM_ECHOES_MAX,
+    )(value)
   )
     return false;
   const targets = (value as ChallengeEcho[]).map(({ to }) => to);

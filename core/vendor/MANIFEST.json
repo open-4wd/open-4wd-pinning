@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "upstreamRepo": "xjustloveux/open-4wd",
-  "upstreamCommit": "a0351fa9bb4610c83c85650002948e9929c68345",
+  "upstreamCommit": "c473a57c6228c92cde9b383422a2503914fd4a8c",
   "semanticPackages": {
     "@orbitdb/core": "4.0.0",
     "libp2p": "3.3.7",
@@ -383,7 +383,7 @@
     {
       "path": "peer-discovery/index.ts",
       "upstream": "src/peer-discovery/index.ts",
-      "sha256": "8671c0b738a3f2a7d91a34ade41c59096c4af83f723963916ceb6f1dac226bf3"
+      "sha256": "b19f758cf86f63bc921cc019eeb00dc04948abc40d8f6499c5f0c1f57ca3caa8"
     },
     {
       "path": "peer-discovery/identity.ts",
@@ -408,7 +408,7 @@
     {
       "path": "peer-discovery/topics.ts",
       "upstream": "src/peer-discovery/topics.ts",
-      "sha256": "c162de8d7aed07e63391bfdaf9d30bc06b1ed12d4dce61da711fd8f02219c21f"
+      "sha256": "71bcd16d07665ec2f5324cf99a3473c1b2b103ee25408263c13b35d9cfcbf8dc"
     },
     {
       "path": "peer-discovery/rate-limiter.ts",
@@ -418,22 +418,27 @@
     {
       "path": "peer-discovery/host-ack-store.ts",
       "upstream": "src/peer-discovery/host-ack-store.ts",
-      "sha256": "02d05e639e46d389177f7432a4a514f3cf5a00d9367aafb804dda6546782d900"
+      "sha256": "427eb06df2def7020966f359384db76e6c48f1031b58ae6f578bdbd36320770a"
     },
     {
       "path": "peer-discovery/room-discovery.ts",
       "upstream": "src/peer-discovery/room-discovery.ts",
-      "sha256": "d747c3dffe7ddedc4744017b3c6ad02dedc6ffab7326681e315d227753ca3689"
+      "sha256": "c64d946f5c051597f11be6e7f099cb643d08a22d338604a8749642f00d41bdea"
     },
     {
       "path": "peer-discovery/room-presence.ts",
       "upstream": "src/peer-discovery/room-presence.ts",
-      "sha256": "7aed323f691efe47539107747eea4530ca5ed8a1245966150e0be6079558f6ae"
+      "sha256": "a93346725e2247966c02d5d1a33cee3b5893bfb583de260d71ef375ca37f5616"
+    },
+    {
+      "path": "peer-discovery/presence-schedule.ts",
+      "upstream": "src/peer-discovery/presence-schedule.ts",
+      "sha256": "0cd2c1c5b95dc61f6bac12bfba7aacfd4df9696de9bc2c687d95ffa60e80c8a3"
     },
     {
       "path": "peer-discovery/room-succession.ts",
       "upstream": "src/peer-discovery/room-succession.ts",
-      "sha256": "c6ee0d47e9e3b61095f7bf31d9c1a18b67decabbff4cfef56be6e8bfb8701536"
+      "sha256": "5ad0294f02cef6edcf576f422c03e3e531544bcb4597a0a26aef5eafd104f2d3"
     },
     {
       "path": "peer-discovery/topic-subscriber.ts",
@@ -448,7 +453,7 @@
     {
       "path": "peer-discovery/challenge-freshness.ts",
       "upstream": "src/peer-discovery/challenge-freshness.ts",
-      "sha256": "1b8ca123f92430bc5637ca59327b753e7489717d41e1061688b71d5feea4343f"
+      "sha256": "9ed14ea02be037418c4d48d838a28e9ba3dd4dcca600f64cc56aae7f1614a01d"
     },
     {
       "path": "peer-discovery/received-nonces.ts",
@@ -468,7 +473,7 @@
     {
       "path": "peer-discovery/protocol-values.ts",
       "upstream": "src/peer-discovery/protocol-values.ts",
-      "sha256": "4a5244f4b7812cff6d8b126bee45f8efc3e252f949c001bcee400f6858c11d01"
+      "sha256": "9236afa4a85c70fb402a3e6c69de2fa8799cf44c2c9d03b32884c7570e51b95b"
     },
     {
       "path": "peer-discovery/succession-records.ts",
@@ -533,7 +538,7 @@
     {
       "path": "signaling-service/signal-envelope.ts",
       "upstream": "src/signaling-service/signal-envelope.ts",
-      "sha256": "a67ef66f383f9616ab1b2ea229d9bfb8c7f4ee2bbbe5df45e7b37c046e816d9a"
+      "sha256": "25e8c7de26a3b178aa790e35670eccc1b5d0d5ea7c1249f3e0b227d0683a6d14"
     },
     {
       "path": "lazy-module.ts",
@@ -613,7 +618,7 @@
     {
       "path": "interfaces/signaling.ts",
       "upstream": "src/interfaces/signaling.ts",
-      "sha256": "d4be3cfdb08b5ff11de54229b66ad631c3bfca9809fc10eccb9c6004ef41a871"
+      "sha256": "da6649aa8ad1f9a06f9776c68786a0ca44e729e8e23e2765e74d05927ad58015"
     },
     {
       "path": "interfaces/physics.ts",
@@ -748,7 +753,7 @@
     {
       "path": "system-constants/network/peer-discovery.ts",
       "upstream": "src/system-constants/network/peer-discovery.ts",
-      "sha256": "a436f9ad4f37188ec21d0cee5f93b4b39c996e56568212a3f28123eb189fa198"
+      "sha256": "6569563f0ff25dbf2e92c5162c853af876da1a9459feea1e9919bf930bf2d4fe"
     },
     {
       "path": "system-constants/network/providers.ts",

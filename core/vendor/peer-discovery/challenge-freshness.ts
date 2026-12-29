@@ -5,20 +5,14 @@ import type { PeerId } from '@open4wd/interfaces';
 import type { MonotonicMs, RandomId } from '../security/protocol-stamps';
 import { ROOM_PRESENCE_LEASE_TTL_MS, ROOM_REANNOUNCE_INTERVAL_MS } from './lease-timing';
 
-/** 一則訊息的回帶筆數上限。 */
-export const ROOM_ECHOES_MAX = 16;
-
 /** 公告與租約從收到起算的有效時間上限。 */
-export const ROOM_RECORD_TTL_MAX_MS = ROOM_PRESENCE_LEASE_TTL_MS;
+export const ROOM_TTL_MAX_MS = ROOM_PRESENCE_LEASE_TTL_MS;
 
 /** 更換題目的間隔：等於公告與租約的重發間隔。 */
 export const ROOM_CHALLENGE_ROTATE_MS = ROOM_REANNOUNCE_INTERVAL_MS;
 
 /** 自己出的題目與一次直接確認的有效時間：租約的有效時間加一次重發間隔。 */
-export const ROOM_CHALLENGE_VALID_MS = ROOM_RECORD_TTL_MAX_MS + ROOM_CHALLENGE_ROTATE_MS;
-
-/** 敲門專用題目的有效時間；與房間合併保留一個合併群組的上限 MERGE_STAGE_HOLD_MS 同值，由測試核對。 */
-export const KNOCK_CHALLENGE_VALID_MS = 40_000;
+export const ROOM_CHALLENGE_VALID_MS = ROOM_TTL_MAX_MS + ROOM_CHALLENGE_ROTATE_MS;
 
 /** 回帶一位收訊者出過的題目。 */
 export interface ChallengeEcho {
@@ -59,7 +53,7 @@ export function answersChallenge(
 
 /** 公告或租約逾期的單調時間：從收到起算，取訊息所載的有效時間與上限中較短者。 */
 export function expiresAt(receivedAt: MonotonicMs, ttl: number): MonotonicMs {
-  return (receivedAt + Math.min(ttl, ROOM_RECORD_TTL_MAX_MS)) as MonotonicMs;
+  return (receivedAt + Math.min(ttl, ROOM_TTL_MAX_MS)) as MonotonicMs;
 }
 
 /** 公告或租約在 now 已逾期。 */

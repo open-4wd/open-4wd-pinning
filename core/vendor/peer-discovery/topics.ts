@@ -1,27 +1,13 @@
 /**
  * GossipSub topics 與 payload admission。房間文字聊天走 DataChannel；賽中溝通只走
  * participant 原簽章圖示訊息，UGC 目錄由 ledger 推導、不走 gossip。
- * 發現層訊息為 ephemeral（牆鐘時間、不入帳本、不參與共識推導）。
+ * 發現層訊息為 ephemeral（不入帳本、不參與共識推導）。
  */
 import type { PeerId } from '@open4wd/interfaces';
 import { Network, Protocol } from '@open4wd/system-constants';
 import type { ChainId } from '../ledger';
 import { chainIdFromLedgerAddress } from '../ledger';
-import { parseRoomId, type RoomId } from '../room-identity';
 import { isSignalingScope, normalizeSignalMessage } from '../signaling-service/signal-envelope';
-import {
-  isEmbeddedSigned,
-  isHostLeftClosePayload,
-  isRoomClosePayload,
-  type RoomAnnouncePayload,
-  type RoomClosePayload,
-  type RoomSuccessionClaim,
-  type RoomSuccessionLink,
-} from './room-succession';
-import { isRandomId } from './random-id';
-import { isHostAckPayload, isRosterPayload } from './succession-records';
-
-export type { RoomAnnouncePayload, RoomClosePayload, RoomSuccessionClaim, RoomSuccessionLink };
 
 /** 已由 TopicNamespace allowlist 建立或驗證的 GossipSub topic。 */
 export type Topic = string & { readonly __open4wdTopic: unique symbol };
@@ -38,8 +24,14 @@ export interface TopicNamespace {
   isValidPayload(topic: Topic, payload: unknown): boolean;
 }
 
-/** 為單一 chain 建立封閉的 rooms 與 signaling topic namespace。 */
-export function createTopicNamespace(chainId: ChainId): TopicNamespace {
+/** rooms topic 的 payload 格式檢查；由定義房間訊息的一層提供。 */
+export type RoomPayloadCheck = (payload: unknown) => boolean;
+
+/** 為單一 chain 建立封閉的 rooms 與 signaling topic namespace；rooms 的內容以 isRoomPayload 檢查。 */
+export function createTopicNamespace(
+  chainId: ChainId,
+  isRoomPayload: RoomPayloadCheck,
+): TopicNamespace {
   const root = `/open4wd/${chainId}`;
   const rooms = `${root}/rooms/v1` as Topic;
   const signalingPrefix = `${root}/signaling/v1/`;
@@ -68,8 +60,11 @@ export function createTopicNamespace(chainId: ChainId): TopicNamespace {
 }
 
 /** 從 OrbitDB ledger address 推導 chain-bound GossipSub namespace。 */
-export function topicNamespaceFromLedgerAddress(ledgerAddress: string): TopicNamespace {
-  return createTopicNamespace(chainIdFromLedgerAddress(ledgerAddress));
+export function topicNamespaceFromLedgerAddress(
+  ledgerAddress: string,
+  isRoomPayload: RoomPayloadCheck,
+): TopicNamespace {
+  return createTopicNamespace(chainIdFromLedgerAddress(ledgerAddress), isRoomPayload);
 }
 
 /** 繼任證明附帶的系譜代數上限。 */
@@ -78,69 +73,12 @@ export const ROOM_SUCCESSION_LINEAGE_MAX = 4;
 /** 一則公告附帶的房主承認份數上限：同一名冊上房主以外的成員數。 */
 export const ROOM_ANNOUNCE_ACKS_MAX = Protocol.matchmaking.PLAYERS_PER_RACE_MAX - 1;
 
-/** 非房主成員定期證明仍在公開房間的短效租約。 */
-export interface RoomPresencePayload {
-  type: 'room-presence';
-  roomId: RoomId;
-  peerId: PeerId;
-  hostPeerId: PeerId;
-  /** 租約寫給的房主世代。 */
-  hostEpoch: number;
-  /** 每次開啟成員在線狀態與每次敲門各自產生的識別；定期刷新沿用同一個值。 */
-  admissionAttempt: string;
-  ttl: number;
-}
-
-/** 非房主成員主動離開時立即撤銷 presence 的訊息。 */
-export interface RoomPresenceLeftPayload {
-  type: 'room-presence-left';
-  roomId: RoomId;
-  peerId: PeerId;
-  hostPeerId: PeerId;
-  /** 撤銷的租約所寫給的房主世代。 */
-  hostEpoch: number;
-}
-
-/** rooms topic 唯一允許的公告、關閉與成員 presence 訊息聯集。 */
-export type RoomTopicPayload =
-  RoomAnnouncePayload | RoomClosePayload | RoomPresencePayload | RoomPresenceLeftPayload;
-
-/** 入房嘗試識別的隨機位元組數。 */
-export const ROOM_ADMISSION_ATTEMPT_BYTES = 16;
-
-/** 入房嘗試識別的固定字元數：隨機位元組數的正規、不補位 base64url 長度。 */
-export const ROOM_ADMISSION_ATTEMPT_CHARS = Math.ceil((ROOM_ADMISSION_ATTEMPT_BYTES * 8) / 6);
-
-/**
- * 入房嘗試識別的字元集：base64url 字元；16 位元組編碼的末字元只帶 2 個資料位元，其餘 4 個位元
- * 為零。
- */
-const ROOM_ADMISSION_ATTEMPT_PATTERN = /^[A-Za-z0-9_-]*[AQgw]$/u;
-
-/** 入房嘗試識別是固定字元數、正規且不補位的 base64url 字串。 */
-function isAdmissionAttempt(value: unknown): value is string {
-  return (
-    typeof value === 'string' &&
-    value.length === ROOM_ADMISSION_ATTEMPT_CHARS &&
-    ROOM_ADMISSION_ATTEMPT_PATTERN.test(value)
-  );
-}
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function isBoundedString(value: unknown, maxChars: number): value is string {
   return typeof value === 'string' && value.length > 0 && value.length <= maxChars;
-}
-
-function isSafeNumber(value: unknown): value is number {
-  return typeof value === 'number' && Number.isFinite(value) && Number.isSafeInteger(value);
-}
-
-/** 非負安全整數。 */
-function isNonNegativeInteger(value: unknown): value is number {
-  return isSafeNumber(value) && value >= 0;
 }
 
 function hasBoundedShape(root: unknown): boolean {
@@ -174,156 +112,6 @@ function hasBoundedShape(root: unknown): boolean {
 
 function isPeerId(value: unknown): value is PeerId {
   return isBoundedString(value, Protocol.security.P2P_MESSAGE_SIGNER_MAX_CHARS);
-}
-
-/** 繼任順位：1 以上、小於每場人數上限的整數。 */
-function isSuccessionRank(value: unknown): boolean {
-  return isSafeNumber(value) && value >= 1 && value < Protocol.matchmaking.PLAYERS_PER_RACE_MAX;
-}
-
-/**
- * 繼任系譜一代與繼任證明共用的欄位：前任、前任世代、名冊、順位與接任識別五個必填欄位，選填的前任關房（原因須為
- * host-left），以及 extra 列出的選填欄位；沒有其他欄位。
- */
-function hasSuccessionLinkFields(
-  value: Record<string, unknown>,
-  extra: readonly string[],
-): boolean {
-  const keys = Object.keys(value);
-  const allowed = [
-    'predecessor',
-    'predecessorEpoch',
-    'roster',
-    'rank',
-    'takeoverId',
-    'predecessorClose',
-    ...extra,
-  ];
-  const optional = ['predecessorClose', ...extra].filter((key) => value[key] !== undefined);
-  return (
-    keys.every((key) => allowed.includes(key)) &&
-    keys.length === 5 + optional.length &&
-    isPeerId(value['predecessor']) &&
-    isNonNegativeInteger(value['predecessorEpoch']) &&
-    isSuccessionRank(value['rank']) &&
-    isRandomId(value['takeoverId']) &&
-    isEmbeddedSigned(value['roster'], isRosterPayload) &&
-    (value['predecessorClose'] === undefined ||
-      isEmbeddedSigned(value['predecessorClose'], isHostLeftClosePayload))
-  );
-}
-
-/** 繼任系譜一代的封閉 schema：前任、前任世代、名冊、順位、接任識別與選填的前任關房。 */
-export function isSuccessionLink(value: unknown): value is RoomSuccessionLink {
-  return isRecord(value) && hasSuccessionLinkFields(value, []);
-}
-
-/**
- * 繼任證明的封閉 schema；附帶的前任關房原因須為 host-left，附帶的系譜為 1 至
- * ROOM_SUCCESSION_LINEAGE_MAX 代。簽章、房號與世代的綁定由發現表驗證。
- */
-function isSuccessionClaim(value: unknown): value is RoomSuccessionClaim {
-  if (!isRecord(value)) return false;
-  const lineage = value['lineage'];
-  return (
-    hasSuccessionLinkFields(value, ['lineage']) &&
-    (lineage === undefined ||
-      (Array.isArray(lineage) &&
-        lineage.length >= 1 &&
-        lineage.length <= ROOM_SUCCESSION_LINEAGE_MAX &&
-        lineage.every(isSuccessionLink)))
-  );
-}
-
-/** 公告附帶的房主承認：1 至 ROOM_ANNOUNCE_ACKS_MAX 份內嵌簽章的承認。 */
-function isAnnouncedAcks(value: unknown): boolean {
-  return (
-    Array.isArray(value) &&
-    value.length >= 1 &&
-    value.length <= ROOM_ANNOUNCE_ACKS_MAX &&
-    value.every((ack) => isEmbeddedSigned(ack, isHostAckPayload))
-  );
-}
-
-/** 房間公告允許的欄位。 */
-const ROOM_ANNOUNCE_KEYS: ReadonlySet<string> = new Set<keyof RoomAnnouncePayload>([
-  'type',
-  'roomId',
-  'hostPeerId',
-  'hostEpoch',
-  'exclusionSeq',
-  'succession',
-  'roster',
-  'acks',
-  'signalingEndpoint',
-  'gossipSignaling',
-  'clientVersion',
-  'trackId',
-  'playerCount',
-  'maxPlayers',
-  'visibility',
-  'quickMatchEnabled',
-  'participantPasswordRequired',
-  'state',
-  'ratingAnchorX1000',
-  'startsAt',
-  'ttl',
-]);
-
-function isRoomPayload(payload: unknown): payload is RoomTopicPayload {
-  if (!isRecord(payload) || parseRoomId(payload['roomId']) === null) return false;
-  if (payload['type'] === 'room-close') return isRoomClosePayload(payload);
-  if (payload['type'] === 'room-presence')
-    return (
-      isPeerId(payload['peerId']) &&
-      isPeerId(payload['hostPeerId']) &&
-      isNonNegativeInteger(payload['hostEpoch']) &&
-      isAdmissionAttempt(payload['admissionAttempt']) &&
-      isSafeNumber(payload['ttl']) &&
-      payload['ttl'] > 0
-    );
-  if (payload['type'] === 'room-presence-left')
-    return (
-      isPeerId(payload['peerId']) &&
-      isPeerId(payload['hostPeerId']) &&
-      isNonNegativeInteger(payload['hostEpoch'])
-    );
-  if (payload['type'] !== 'room-announce') return false;
-  return (
-    Object.keys(payload).every((key) => ROOM_ANNOUNCE_KEYS.has(key)) &&
-    isPeerId(payload['hostPeerId']) &&
-    isNonNegativeInteger(payload['hostEpoch']) &&
-    isNonNegativeInteger(payload['exclusionSeq']) &&
-    (payload['hostEpoch'] === 0
-      ? payload['succession'] === undefined
-      : isSuccessionClaim(payload['succession'])) &&
-    (payload['roster'] === undefined || isEmbeddedSigned(payload['roster'], isRosterPayload)) &&
-    (payload['acks'] === undefined || isAnnouncedAcks(payload['acks'])) &&
-    (payload['signalingEndpoint'] === null ||
-      (isBoundedString(
-        payload['signalingEndpoint'],
-        Network.peerDiscovery.GOSSIP_MULTIADDR_MAX_CHARS,
-      ) &&
-        /^wss?:\/\//.test(payload['signalingEndpoint']))) &&
-    typeof payload['gossipSignaling'] === 'boolean' &&
-    isBoundedString(payload['clientVersion'], 64) &&
-    isBoundedString(payload['trackId'], Network.peerDiscovery.GOSSIP_RESOURCE_ID_MAX_CHARS) &&
-    isSafeNumber(payload['playerCount']) &&
-    payload['playerCount'] >= 0 &&
-    isSafeNumber(payload['maxPlayers']) &&
-    payload['maxPlayers'] >= Protocol.matchmaking.PLAYERS_PER_RACE_MIN &&
-    payload['maxPlayers'] <= Protocol.matchmaking.PLAYERS_PER_RACE_MAX &&
-    payload['playerCount'] <= payload['maxPlayers'] &&
-    (payload['visibility'] === 'public' || payload['visibility'] === 'private') &&
-    typeof payload['quickMatchEnabled'] === 'boolean' &&
-    typeof payload['participantPasswordRequired'] === 'boolean' &&
-    ['waiting', 'preloading', 'racing', 'settling', 'closed'].includes(String(payload['state'])) &&
-    isSafeNumber(payload['ratingAnchorX1000']) &&
-    payload['ratingAnchorX1000'] >= 0 &&
-    isSafeNumber(payload['startsAt']) &&
-    isSafeNumber(payload['ttl']) &&
-    payload['ttl'] > 0
-  );
 }
 
 /** offer 或 answer：通過信令訊息的格式檢查且種類是 sdp-offer 或 sdp-answer。 */
