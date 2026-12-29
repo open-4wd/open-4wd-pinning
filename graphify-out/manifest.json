@@ -668,8 +668,8 @@
     "semantic_hash": "3580d41927712b4b0edb86fb0a2aa5ad"
   },
   "scripts/cid-spellings.test-support.ts": {
-    "ast_hash": "c8a035f684ddbfbb984ca5cf669ad599",
-    "semantic_hash": "c8a035f684ddbfbb984ca5cf669ad599"
+    "ast_hash": "3932cb2585261413cd4b71a2c3b3f105",
+    "semantic_hash": "3932cb2585261413cd4b71a2c3b3f105"
   },
   "scripts/comment-hook-runner.mjs": {
     "ast_hash": "da5826fc04b4059cedff39f48c0fb7ae",
@@ -880,8 +880,8 @@
     "semantic_hash": "f392637175b381992137292acc5158a6"
   },
   "scripts/vendor-contract.ts": {
-    "ast_hash": "bfa38934edeb016627a7735ebeff8a83",
-    "semantic_hash": "bfa38934edeb016627a7735ebeff8a83"
+    "ast_hash": "4975e1c13fd1a90c6871b53edc3ce0ba",
+    "semantic_hash": "4975e1c13fd1a90c6871b53edc3ce0ba"
   },
   "scripts/vendor-remote.spec.ts": {
     "ast_hash": "d84c8ea37030f0812443c46bb4b7dda2",
