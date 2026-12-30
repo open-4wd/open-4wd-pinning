@@ -104,6 +104,7 @@
     "matchmaking/start-grid.ts",
     "room-identity/index.ts",
     "room-identity/room-id.ts",
+    "room-identity/room-key.ts",
     "signaling-service/signal-envelope.ts",
     "lazy-module.ts",
     "key-manager/index.ts",

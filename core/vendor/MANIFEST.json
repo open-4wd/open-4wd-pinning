@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "upstreamRepo": "xjustloveux/open-4wd",
-  "upstreamCommit": "ed3eabcd2f0727cf6797a5337712f8de8bb8a21e",
+  "upstreamCommit": "f7901811a3fb9d907078961701ad97e673eb6a8e",
   "semanticPackages": {
     "@orbitdb/core": "4.0.0",
     "libp2p": "3.6.2",
@@ -478,7 +478,7 @@
     {
       "path": "peer-discovery/protocol-values.ts",
       "upstream": "src/peer-discovery/protocol-values.ts",
-      "sha256": "9236afa4a85c70fb402a3e6c69de2fa8799cf44c2c9d03b32884c7570e51b95b"
+      "sha256": "8de59f3df6073fbf6c7cd7b47dfc60f8e27df86c434c281f81e1998d96e0de88"
     },
     {
       "path": "peer-discovery/succession-records.ts",
@@ -533,12 +533,17 @@
     {
       "path": "room-identity/index.ts",
       "upstream": "src/room-identity/index.ts",
-      "sha256": "ab9812f25779d803426905fa92bdfe6f88fe90d89e0fdcda911c6a9e63c73eda"
+      "sha256": "a7f82ee8bd281e8dc8a8f2b8aeec0bff1d108f49add15919b372311ced185a3a"
     },
     {
       "path": "room-identity/room-id.ts",
       "upstream": "src/room-identity/room-id.ts",
       "sha256": "87f300f986ba8e6b5a79af8da63ee6e182e4c0ad8d530911ca3a1dd5cf9c0ab0"
+    },
+    {
+      "path": "room-identity/room-key.ts",
+      "upstream": "src/room-identity/room-key.ts",
+      "sha256": "43d7c638424e5c0f0416a15f1a66d1151909327fba13089ffc9cfba7f7fc987e"
     },
     {
       "path": "signaling-service/signal-envelope.ts",

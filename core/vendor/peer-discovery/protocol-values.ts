@@ -110,6 +110,14 @@ export const isDigest: FieldCheck = (value) =>
 /** 簽署者序號的兩個必填欄位。 */
 export const STAMP_FIELDS: FieldChecks = { incarnation: isRandomId, signerSeq: isSequence };
 
+/** 最初房主（世代 0 的房主）的身分；世代 0 的訊息另以 hasMatchingFounder 檢查。 */
+export const FOUNDER_FIELD: FieldChecks = { founderPeerId: isPeer };
+
+/** 世代 0 的房主 host 就是最初房主；其餘世代恆為 true。 */
+export function hasMatchingFounder(value: Record<string, unknown>, host: unknown): boolean {
+  return value['hostEpoch'] !== 0 || value['founderPeerId'] === host;
+}
+
 /** 接任識別的必填欄位；憑據另以 BASIS_FIELD 與 hasMatchingBasis 檢查。 */
 export const HOST_FIELDS: FieldChecks = { hostPeerId: isPeer, hostEpoch: isCount };
 
