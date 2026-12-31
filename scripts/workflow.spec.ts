@@ -5,7 +5,7 @@ describe('pre-public pinning CI', () => {
   it('publishes the GitHub CI badge and links the repository license', async () => {
     const readme = await readFile(new URL('../README.md', import.meta.url), 'utf8');
     expect(readme).toContain(
-      '[![CI](https://github.com/xjustloveux/open-4wd-pinning/actions/workflows/cicd.yml/badge.svg?branch=master)](https://github.com/xjustloveux/open-4wd-pinning/actions/workflows/cicd.yml)',
+      '[![CI](https://github.com/open-4wd/open-4wd-pinning/actions/workflows/cicd.yml/badge.svg?branch=master)](https://github.com/open-4wd/open-4wd-pinning/actions/workflows/cicd.yml)',
     );
     expect(readme).toContain('[MIT](LICENSE)');
     expect(readme).not.toContain('docs/badges/license-mit.svg');
@@ -56,7 +56,7 @@ describe('pre-public pinning CI', () => {
 
     expect(workflow).toContain('pnpm check:vendor -- --local-only');
     expect(workflow).not.toContain('OPEN4WD_UPSTREAM_ROOT');
-    expect(workflow).not.toMatch(/repository:\s*xjustloveux\/open-4wd(?:\s|$)/mu);
+    expect(workflow).not.toMatch(/repository:\s*open-4wd\/open-4wd(?:\s|$)/mu);
     expect(workflow).not.toContain('MAIN_REPO_TOKEN');
   });
 
@@ -67,14 +67,12 @@ describe('pre-public pinning CI', () => {
     );
 
     expect(workflow).toMatch(
-      /repository:\s*xjustloveux\/open-4wd-specs[\s\S]*?ref:\s*[0-9a-f]{40}\s*(?:#.*)?\n[\s\S]*?path:\s*\.ci\/open-4wd-specs/u,
+      /repository:\s*open-4wd\/open-4wd-specs[\s\S]*?ref:\s*[0-9a-f]{40}\s*(?:#.*)?\n[\s\S]*?path:\s*\.ci\/open-4wd-specs/u,
     );
     expect(workflow).toContain(
       'node .ci/open-4wd-specs/scripts/check-trace.mjs --target open-4wd-pinning=scripts --target open-4wd-pinning=integration',
     );
-    expect(workflow).not.toMatch(
-      /repository:\s*xjustloveux\/open-4wd-(?:signaling|turn)(?:\s|$)/mu,
-    );
+    expect(workflow).not.toMatch(/repository:\s*open-4wd\/open-4wd-(?:signaling|turn)(?:\s|$)/mu);
   });
 
   it('runs language-neutral comment quality only for the official upstream', async () => {
@@ -82,7 +80,7 @@ describe('pre-public pinning CI', () => {
       new URL('../.github/workflows/cicd.yml', import.meta.url),
       'utf8',
     );
-    expect(workflow).toContain("if: github.repository == 'xjustloveux/open-4wd-pinning'");
+    expect(workflow).toContain("if: github.repository == 'open-4wd/open-4wd-pinning'");
     expect(workflow).toContain('pnpm check:comments:self-test');
     expect(workflow).toContain('pnpm check:comments');
     expect(workflow).not.toContain('check:comment-language');
@@ -212,7 +210,7 @@ describe('pre-public pinning CI', () => {
       '--label "org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}"',
     );
     // fork 必須標記自己的 repository；寫死上游會把 fork 的 package 連結到別人的 repo。
-    expect(workflow).not.toMatch(/image\.source=[^"\s]*xjustloveux/u);
+    expect(workflow).not.toMatch(/image\.source=[^"\s]*open-4wd\//u);
   });
 
   it('runs every test step exactly once: no retry wrapper can turn a flaky failure green', async () => {

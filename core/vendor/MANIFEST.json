@@ -1,32 +1,32 @@
 {
   "schemaVersion": 1,
-  "upstreamRepo": "xjustloveux/open-4wd",
-  "upstreamCommit": "6287dbdd97ae2673af894ad1c023d0400b9edaaf",
+  "upstreamRepo": "open-4wd/open-4wd",
+  "upstreamCommit": "953595311ed8fb62e148f6899184fa1deb85333a",
   "semanticPackages": {
     "@orbitdb/core": "4.0.0",
-    "libp2p": "3.3.7",
-    "helia": "7.1.2",
-    "@helia/libp2p": "1.0.7",
-    "@helia/bitswap": "4.0.7",
-    "multiformats": "14.0.5",
+    "libp2p": "3.6.2",
+    "helia": "7.2.2",
+    "@helia/libp2p": "2.2.1",
+    "@helia/bitswap": "4.0.23",
+    "multiformats": "14.0.8",
     "@ipld/dag-cbor": "10.0.1",
     "@noble/hashes": "2.2.0",
     "@noble/curves": "2.2.0",
     "@scure/base": "2.2.0",
     "@scure/bip39": "2.2.0",
-    "@libp2p/crypto": "5.1.22",
-    "@libp2p/peer-id": "6.0.13",
-    "@libp2p/bootstrap": "12.0.28",
-    "@libp2p/circuit-relay-v2": "4.2.10",
-    "@libp2p/gossipsub": "16.1.0",
-    "@libp2p/identify": "4.1.11",
-    "@libp2p/kad-dht": "16.4.1",
-    "@libp2p/memory": "2.0.25",
-    "@libp2p/ping": "3.1.10",
-    "@libp2p/websockets": "10.1.18",
-    "@libp2p/webrtc": "6.0.28",
-    "@chainsafe/libp2p-noise": "17.0.0",
-    "@chainsafe/libp2p-yamux": "8.0.1",
+    "@libp2p/crypto": "5.2.2",
+    "@libp2p/peer-id": "6.0.20",
+    "@libp2p/bootstrap": "12.0.44",
+    "@libp2p/circuit-relay-v2": "4.2.22",
+    "@libp2p/gossipsub": "17.2.9",
+    "@libp2p/identify": "4.1.23",
+    "@libp2p/kad-dht": "16.4.16",
+    "@libp2p/memory": "2.0.36",
+    "@libp2p/ping": "3.1.22",
+    "@libp2p/websockets": "10.1.31",
+    "@libp2p/webrtc": "8.0.5",
+    "@libp2p/noise": "17.0.16",
+    "@libp2p/yamux": "8.0.16",
     "@multiformats/multiaddr": "13.0.3"
   },
   "files": [
@@ -203,7 +203,12 @@
     {
       "path": "ledger/ipfs-node.ts",
       "upstream": "src/ledger/ipfs-node.ts",
-      "sha256": "3ae4dca2bd872a05a6afb2d8dab7c5954b81b18aeca9202e9db29edc7b664c95"
+      "sha256": "117b3d02d32c8ea63d0b61e5bf1e71b8ac47fa15e06e350553a5f3530fa53ec9"
+    },
+    {
+      "path": "ledger/attach-libp2p.ts",
+      "upstream": "src/ledger/attach-libp2p.ts",
+      "sha256": "7d01884da7f9603ac3b4103db75fdaa792daf9d13b2f34d90c71dff214b6c797"
     },
     {
       "path": "ledger/pinned-blocks.ts",
@@ -383,7 +388,7 @@
     {
       "path": "peer-discovery/index.ts",
       "upstream": "src/peer-discovery/index.ts",
-      "sha256": "8671c0b738a3f2a7d91a34ade41c59096c4af83f723963916ceb6f1dac226bf3"
+      "sha256": "b19f758cf86f63bc921cc019eeb00dc04948abc40d8f6499c5f0c1f57ca3caa8"
     },
     {
       "path": "peer-discovery/identity.ts",
@@ -393,7 +398,7 @@
     {
       "path": "peer-discovery/node-config.ts",
       "upstream": "src/peer-discovery/node-config.ts",
-      "sha256": "b75c0bacebc8f22c500e8899dd1bcb24dff408c6fd66f14671ee53a7d7acc45a"
+      "sha256": "b5dd1e64f4c3e4ec447aa2351b99152ca628eff53435311ffcf75fd2d710ee37"
     },
     {
       "path": "peer-discovery/dht.ts",
@@ -408,42 +413,77 @@
     {
       "path": "peer-discovery/topics.ts",
       "upstream": "src/peer-discovery/topics.ts",
-      "sha256": "04ea5a68aedf440031c322185cfd410849064d9954a60123d546044a3eba9529"
+      "sha256": "71bcd16d07665ec2f5324cf99a3473c1b2b103ee25408263c13b35d9cfcbf8dc"
     },
     {
       "path": "peer-discovery/rate-limiter.ts",
       "upstream": "src/peer-discovery/rate-limiter.ts",
-      "sha256": "b4c80f01e52db58829abce9083bbdb104d024a81c474e9ab724aa34e7a59de2f"
+      "sha256": "fd16d567f22099da485d4b2fe0a7b2e473cb9b7ffb22342555ddd89e97f7c35b"
     },
     {
       "path": "peer-discovery/host-ack-store.ts",
       "upstream": "src/peer-discovery/host-ack-store.ts",
-      "sha256": "4cb5c0e2f1fa6fb36738cce5193adf5588f247cf314a157202ef654b5d013439"
+      "sha256": "427eb06df2def7020966f359384db76e6c48f1031b58ae6f578bdbd36320770a"
     },
     {
       "path": "peer-discovery/room-discovery.ts",
       "upstream": "src/peer-discovery/room-discovery.ts",
-      "sha256": "a6bfe78de531bd3b4e4ffc656fd9fc83dba0730d49b55c9fd380345440fc3021"
+      "sha256": "c64d946f5c051597f11be6e7f099cb643d08a22d338604a8749642f00d41bdea"
     },
     {
       "path": "peer-discovery/room-presence.ts",
       "upstream": "src/peer-discovery/room-presence.ts",
-      "sha256": "7aed323f691efe47539107747eea4530ca5ed8a1245966150e0be6079558f6ae"
+      "sha256": "a93346725e2247966c02d5d1a33cee3b5893bfb583de260d71ef375ca37f5616"
+    },
+    {
+      "path": "peer-discovery/presence-schedule.ts",
+      "upstream": "src/peer-discovery/presence-schedule.ts",
+      "sha256": "0cd2c1c5b95dc61f6bac12bfba7aacfd4df9696de9bc2c687d95ffa60e80c8a3"
     },
     {
       "path": "peer-discovery/room-succession.ts",
       "upstream": "src/peer-discovery/room-succession.ts",
-      "sha256": "9a77d736fcc74de795027a1758f87e0060e528df522ee6d0a3380bd74a3a6382"
+      "sha256": "5ad0294f02cef6edcf576f422c03e3e531544bcb4597a0a26aef5eafd104f2d3"
     },
     {
       "path": "peer-discovery/topic-subscriber.ts",
       "upstream": "src/peer-discovery/topic-subscriber.ts",
-      "sha256": "f84f80eb3f19bc59466490b3a14a9c03e54775136bb624b0118495a0e84e8f7c"
+      "sha256": "2b9fc615b0b62144f0945ecf9df288cb08baa7d33918d86cc68db6fea5a16ff4"
     },
     {
       "path": "peer-discovery/source-admission.ts",
       "upstream": "src/peer-discovery/source-admission.ts",
-      "sha256": "1caa59fefb9068ecdbfb9b16a8dd1509bc93ccf45e359a87ab99bbcc0f179918"
+      "sha256": "bb4818b4a6dcade058756e69ba2df238802263d62fdeb0ff67b856392d65a2a9"
+    },
+    {
+      "path": "peer-discovery/challenge-freshness.ts",
+      "upstream": "src/peer-discovery/challenge-freshness.ts",
+      "sha256": "9ed14ea02be037418c4d48d838a28e9ba3dd4dcca600f64cc56aae7f1614a01d"
+    },
+    {
+      "path": "peer-discovery/received-nonces.ts",
+      "upstream": "src/peer-discovery/received-nonces.ts",
+      "sha256": "3d95fa7a6ee7d88163a5b0e80ee7e20a08dda9c3ca66a7c0a7510ccfd6835998"
+    },
+    {
+      "path": "peer-discovery/random-id.ts",
+      "upstream": "src/peer-discovery/random-id.ts",
+      "sha256": "e44ef831470dddbccf16db32fce093ef527df1808c1649348e5b22a2091e7462"
+    },
+    {
+      "path": "peer-discovery/lease-timing.ts",
+      "upstream": "src/peer-discovery/lease-timing.ts",
+      "sha256": "e024c5fd6aa05061916175799fc4a1f923d95c40fdb4d59932bcfa80cd4cbeb7"
+    },
+    {
+      "path": "peer-discovery/protocol-values.ts",
+      "upstream": "src/peer-discovery/protocol-values.ts",
+      "sha256": "8de59f3df6073fbf6c7cd7b47dfc60f8e27df86c434c281f81e1998d96e0de88"
+    },
+    {
+      "path": "peer-discovery/succession-records.ts",
+      "upstream": "src/peer-discovery/succession-records.ts",
+      "sha256": "31afdf70b311251f8ebb43b2dc5e0c046c979bc99fa73d215b54be7cefd814dc"
     },
     {
       "path": "peer-discovery/peer-score.ts",
@@ -493,7 +533,7 @@
     {
       "path": "room-identity/index.ts",
       "upstream": "src/room-identity/index.ts",
-      "sha256": "ab9812f25779d803426905fa92bdfe6f88fe90d89e0fdcda911c6a9e63c73eda"
+      "sha256": "a7f82ee8bd281e8dc8a8f2b8aeec0bff1d108f49add15919b372311ced185a3a"
     },
     {
       "path": "room-identity/room-id.ts",
@@ -501,9 +541,14 @@
       "sha256": "87f300f986ba8e6b5a79af8da63ee6e182e4c0ad8d530911ca3a1dd5cf9c0ab0"
     },
     {
+      "path": "room-identity/room-key.ts",
+      "upstream": "src/room-identity/room-key.ts",
+      "sha256": "43d7c638424e5c0f0416a15f1a66d1151909327fba13089ffc9cfba7f7fc987e"
+    },
+    {
       "path": "signaling-service/signal-envelope.ts",
       "upstream": "src/signaling-service/signal-envelope.ts",
-      "sha256": "d65c11f7d08e9201419a649e7ee758f1cfbca23c81aeacb2ebc9366dae887c02"
+      "sha256": "25e8c7de26a3b178aa790e35670eccc1b5d0d5ea7c1249f3e0b227d0683a6d14"
     },
     {
       "path": "lazy-module.ts",
@@ -583,7 +628,7 @@
     {
       "path": "interfaces/signaling.ts",
       "upstream": "src/interfaces/signaling.ts",
-      "sha256": "d4be3cfdb08b5ff11de54229b66ad631c3bfca9809fc10eccb9c6004ef41a871"
+      "sha256": "da6649aa8ad1f9a06f9776c68786a0ca44e729e8e23e2765e74d05927ad58015"
     },
     {
       "path": "interfaces/physics.ts",
@@ -634,6 +679,11 @@
       "path": "encoding/canonical-object.ts",
       "upstream": "src/encoding/canonical-object.ts",
       "sha256": "6a8b068a31c8a40bead6683e0b5b3e0ec822c83a72fb8b5eaf0e5220a684c179"
+    },
+    {
+      "path": "encoding/base64url.ts",
+      "upstream": "src/encoding/base64url.ts",
+      "sha256": "b155055d774c6c0921ffa260b35f26ae6658d7c9dd7b1dcc6001ae363afa3997"
     },
     {
       "path": "system-constants/index.ts",
@@ -713,7 +763,7 @@
     {
       "path": "system-constants/network/peer-discovery.ts",
       "upstream": "src/system-constants/network/peer-discovery.ts",
-      "sha256": "c14643f74007437825f30afab6d5301c1db9720ea500b5c7eafd8c546281356f"
+      "sha256": "6569563f0ff25dbf2e92c5162c853af876da1a9459feea1e9919bf930bf2d4fe"
     },
     {
       "path": "system-constants/network/providers.ts",
@@ -723,7 +773,7 @@
     {
       "path": "system-constants/network/sync.ts",
       "upstream": "src/system-constants/network/sync.ts",
-      "sha256": "b2d4b2a3de66d21f3ea94ec2e6496680f97ad9f28a407eeffade285b31ee8d98"
+      "sha256": "2aa69ece7f5e0038aea632f2bd4e87b29d6ad20029869769150fc71e35bd353d"
     },
     {
       "path": "system-constants/network/versioning.ts",
@@ -898,7 +948,7 @@
     {
       "path": "security/index.ts",
       "upstream": "src/security/index.ts",
-      "sha256": "1e7aca713ad88255674d5fa77ba3ac6c3217c6a35bc1f223cfc2783229a8f5e2"
+      "sha256": "5667c76e6e10ba56ae8a9b66c7962f3a7978695f4bd79d7b9d40a5e0704e2af9"
     },
     {
       "path": "security/sanitize-core.ts",
@@ -918,7 +968,17 @@
     {
       "path": "security/verify-p2p.ts",
       "upstream": "src/security/verify-p2p.ts",
-      "sha256": "7a2a7e6d891ccfd92d3971dd554ac67e7f08342eb74e2d64821e035b34d4aa49"
+      "sha256": "1e7e7249c55ab5d1bddd42311618f6d9ac4ef0ed16e5df2a2d11add07c653cd6"
+    },
+    {
+      "path": "security/protocol-stamps.ts",
+      "upstream": "src/security/protocol-stamps.ts",
+      "sha256": "75cf2bbfa7b98ef389d60cada09125638383c5d6b2e0b3311be2fd9f154b5463"
+    },
+    {
+      "path": "security/signer-sequence.ts",
+      "upstream": "src/security/signer-sequence.ts",
+      "sha256": "20b47267a4ccd098137f8820a41e3173b03e6834b446979d159e0d32f75370a1"
     },
     {
       "path": "security/security-log.ts",

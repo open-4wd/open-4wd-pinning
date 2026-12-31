@@ -4,8 +4,8 @@
  * appSpecificScore 信譽掛點）。組態建構為純函式（工廠皆延遲建構、可測）；
  * `createNode` 於 runtime 呼叫。
  */
-import { noise } from '@chainsafe/libp2p-noise';
-import { yamux } from '@chainsafe/libp2p-yamux';
+import { noise } from '@libp2p/noise';
+import { yamux } from '@libp2p/yamux';
 import { bootstrap } from '@libp2p/bootstrap';
 import { circuitRelayTransport } from '@libp2p/circuit-relay-v2';
 import { gossipsub, type GossipsubOpts } from '@libp2p/gossipsub';

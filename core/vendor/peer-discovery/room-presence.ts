@@ -1,8 +1,13 @@
 import type { PeerId, SignedPayload, Unsubscribe } from '@open4wd/interfaces';
+import { PresenceSchedule, type RoomPresenceTimers } from './presence-schedule';
 import {
+  ROOM_ADMISSION_ATTEMPT_BYTES,
   RoomDiscoveryTable,
   ROOM_PRESENCE_LEASE_TTL_MS,
-  ROOM_REANNOUNCE_INTERVAL_MS,
+  type RoomClosePayload,
+  type RoomPresenceLeftPayload,
+  type RoomSuccessionClaim,
+  type RoomTopicPayload,
 } from './room-discovery';
 import {
   bytesToBase64Url,
@@ -10,21 +15,10 @@ import {
   type RoomHostAckPayload,
   type RoomSuccessionRosterPayload,
 } from './room-succession';
-import {
-  ROOM_ADMISSION_ATTEMPT_BYTES,
-  type RoomClosePayload,
-  type RoomPresenceLeftPayload,
-  type RoomSuccessionClaim,
-  type RoomTopicPayload,
-} from './topics';
 import { NoTopicSubscribersError, type TopicSubscriber } from './topic-subscriber';
 import type { RoomId } from '../room-identity';
 
-/** GossipRoomPresence 的可測試週期計時器埠。 */
-export interface RoomPresenceTimers {
-  setInterval(handler: () => void, milliseconds: number): unknown;
-  clearInterval(handle: unknown): void;
-}
+export type { RoomPresenceTimers } from './presence-schedule';
 
 /** 啟動 host 公告或 joiner presence 租約所需的完整 context。 */
 export interface GossipRoomPresenceInput {
@@ -70,25 +64,12 @@ export interface GossipRoomPresenceInput {
   readonly onPageHide?: (handler: () => void) => Unsubscribe;
 }
 
-const DEFAULT_TIMERS: RoomPresenceTimers = {
-  setInterval: (handler, milliseconds) => globalThis.setInterval(handler, milliseconds),
-  clearInterval: (handle) =>
-    globalThis.clearInterval(handle as ReturnType<typeof globalThis.setInterval>),
-};
-
 /** 產生新的入房嘗試識別：16 個隨機位元組的正規、不補位 base64url。 */
 export function createAdmissionAttempt(
   random: (length: number) => Uint8Array = (length) =>
     globalThis.crypto.getRandomValues(new Uint8Array(length)),
 ): string {
   return bytesToBase64Url(random(ROOM_ADMISSION_ATTEMPT_BYTES));
-}
-
-function onBrowserVisibilityChange(handler: (visible: boolean) => void): Unsubscribe {
-  if (typeof document === 'undefined') return () => undefined;
-  const listener = (): void => handler(document.visibilityState === 'visible');
-  document.addEventListener('visibilitychange', listener);
-  return () => document.removeEventListener('visibilitychange', listener);
 }
 
 /**
@@ -100,54 +81,42 @@ function onBrowserVisibilityChange(handler: (visible: boolean) => void): Unsubsc
  * 刷新重送；連續失敗的起點由 failingSince 回報。
  */
 export class GossipRoomPresence {
-  /** 管理週期刷新工作的計時器實作。 */
-  private readonly timers: RoomPresenceTimers;
+  /** 發布時機。 */
+  private readonly schedule: PresenceSchedule;
   /** 解除 rooms topic 接收訂閱的回呼。 */
   private readonly unsubscribe: Unsubscribe;
-  /** 解除瀏覽器前景狀態監聽的回呼。 */
-  private readonly unsubscribeVisibility: Unsubscribe;
-  /** 解除頁面離開監聽的回呼。 */
-  private readonly unsubscribePageHide: Unsubscribe;
-  /** 週期重發租約的 interval handle。 */
-  private readonly interval: unknown;
-  /** 序列化中的發布尾端，避免 refresh 彼此越序。 */
-  private pending: Promise<void> = Promise.resolve();
-  /** 回前景刷新可再次送出租約的最早時間（上一次刷新時間＋30 秒）。 */
-  private nextRefreshAt = Number.NEGATIVE_INFINITY;
-  /** 關閉後阻止任何新發布的生命週期旗標。 */
-  private closed = false;
   /** 第一次 close 的結果；重複呼叫回傳同一份。 */
   private closing: Promise<
     SignedPayload<RoomClosePayload> | SignedPayload<RoomPresenceLeftPayload>
   > | null = null;
   /** 成員租約目前的入房嘗試識別；`knock` 換成新的識別。 */
   private admissionAttempt: string;
-  /** 目前這一連串公告或租約發布失敗中第一次失敗的時間；最近一次發布成功時為 null。 */
-  private publishFailingSince: number | null = null;
 
   /** 使用 open 工廠建立，確保首次租約失敗時能完整釋放訂閱與計時器。 */
   private constructor(
     /** room、身分、subscriber 與可選 host 公告來源。 */
     private readonly input: GossipRoomPresenceInput,
   ) {
-    this.timers = input.timers ?? DEFAULT_TIMERS;
     this.admissionAttempt = input.admissionAttempt ?? createAdmissionAttempt();
     this.unsubscribe = input.subscriber.subscribe<RoomTopicPayload>(
       input.subscriber.topics.rooms,
       (message) => input.table.handleMessage(message),
     );
-    this.interval = this.timers.setInterval(() => {
-      this.refresh(true).catch(() => undefined);
-    }, ROOM_REANNOUNCE_INTERVAL_MS);
-    this.unsubscribeVisibility = (input.onVisibilityChange ?? onBrowserVisibilityChange)(
-      (visible) => {
-        if (visible) this.refresh().catch(() => undefined);
-      },
-    );
-    this.unsubscribePageHide =
-      input.onPageHide?.(() => {
-        this.announceDeparture().catch(() => undefined);
-      }) ?? ((): void => undefined);
+    this.schedule = new PresenceSchedule({
+      publish: () => this.publishCurrent(),
+      ...(input.hostDetails === undefined
+        ? {
+            depart: async () =>
+              input.table.handleMessage(await this.publishOrKeepLocal(this.leftPayload())),
+          }
+        : {}),
+      ...(input.now === undefined ? {} : { now: input.now }),
+      ...(input.timers === undefined ? {} : { timers: input.timers }),
+      ...(input.onVisibilityChange === undefined
+        ? {}
+        : { onVisibilityChange: input.onVisibilityChange }),
+      ...(input.onPageHide === undefined ? {} : { onPageHide: input.onPageHide }),
+    });
   }
 
   /**
@@ -157,22 +126,14 @@ export class GossipRoomPresence {
   static async open(input: GossipRoomPresenceInput): Promise<GossipRoomPresence> {
     const presence = new GossipRoomPresence(input);
     try {
-      await presence.refresh(true);
+      await presence.schedule.refresh(true);
       return presence;
     } catch (error) {
-      presence.closed = true;
-      const releases: readonly (() => void)[] = [
-        () => presence.timers.clearInterval(presence.interval),
-        presence.unsubscribeVisibility,
-        presence.unsubscribePageHide,
-        presence.unsubscribe,
-      ];
-      for (const release of releases) {
-        try {
-          release();
-        } catch {
-          // 釋放的錯誤不取代首次發布的錯誤。
-        }
+      void presence.schedule.stop();
+      try {
+        presence.unsubscribe();
+      } catch {
+        // 釋放的錯誤不取代首次發布的錯誤。
       }
       throw error;
     }
@@ -187,7 +148,7 @@ export class GossipRoomPresence {
    * 最近一次發布成功時為 null。發布拋出錯誤算失敗；rooms topic 沒有遠端訂閱者算成功。
    */
   failingSince(): number | null {
-    return this.publishFailingSince;
+    return this.schedule.failingSince;
   }
 
   /** 訂閱新成員加入目前房間的事件並回傳解除監聽函式。 */
@@ -211,14 +172,11 @@ export class GossipRoomPresence {
     yieldedTo?: RoomClosePayload['yieldedTo'],
   ): Promise<SignedPayload<RoomClosePayload> | SignedPayload<RoomPresenceLeftPayload>> {
     if (this.closing !== null) return this.closing;
-    this.closed = true;
-    this.timers.clearInterval(this.interval);
-    this.unsubscribeVisibility();
-    this.unsubscribePageHide();
+    const stopped = this.schedule.stop();
     this.closing = (async () => {
       try {
         // 之前的刷新發布失敗時，離開或關房訊息照常送出。
-        await this.pending.catch(() => undefined);
+        await stopped;
         const payload: RoomClosePayload | RoomPresenceLeftPayload =
           this.input.hostDetails === undefined
             ? this.leftPayload()
@@ -245,9 +203,9 @@ export class GossipRoomPresence {
    * 發布排在進行中的刷新之後，失敗時拋出，由下一次刷新重送。
    */
   knock(): Promise<void> {
-    if (this.closed || this.input.hostDetails !== undefined) return Promise.resolve();
+    if (this.schedule.stopped || this.input.hostDetails !== undefined) return Promise.resolve();
     this.admissionAttempt = createAdmissionAttempt();
-    return this.refresh(true);
+    return this.schedule.refresh(true);
   }
 
   /**
@@ -255,17 +213,14 @@ export class GossipRoomPresence {
    * 拋出，由下一次刷新重送。
    */
   reannounce(): Promise<void> {
-    if (this.closed || this.input.hostDetails === undefined) return Promise.resolve();
-    return this.refresh(true);
+    if (this.schedule.stopped || this.input.hostDetails === undefined) return Promise.resolve();
+    return this.schedule.refresh(true);
   }
 
   /** 停止公告與刷新並解除 topic 訂閱，不發布關房或離開訊息。重複呼叫或關閉後呼叫不做任何事。 */
   stop(): void {
-    if (this.closed) return;
-    this.closed = true;
-    this.timers.clearInterval(this.interval);
-    this.unsubscribeVisibility();
-    this.unsubscribePageHide();
+    if (this.schedule.stopped) return;
+    void this.schedule.stop();
     this.unsubscribe();
   }
 
@@ -278,22 +233,6 @@ export class GossipRoomPresence {
       hostPeerId: this.input.hostPeerId,
       hostEpoch: this.input.hostEpoch,
     };
-  }
-
-  /**
-   * 頁面離開時由成員發布 signed leave，租約週期與訂閱保留：到下一次刷新之前的回前景立即重新發布
-   * 租約，週期計時器也照常刷新。房主不發布任何訊息。發布排在進行中的刷新之後。
-   */
-  private announceDeparture(): Promise<void> {
-    if (this.closed || this.input.hostDetails !== undefined) return Promise.resolve();
-    this.nextRefreshAt = Number.NEGATIVE_INFINITY;
-    this.pending = this.pending
-      .catch(() => undefined)
-      .then(async () => {
-        if (this.closed) return;
-        this.input.table.handleMessage(await this.publishOrKeepLocal(this.leftPayload()));
-      });
-    return this.pending;
   }
 
   /**
@@ -316,64 +255,43 @@ export class GossipRoomPresence {
     }
   }
 
-  /**
-   * 依角色發布新租約並將本機 optimistic copy 送入 discovery table。
-   * @param force 為 true 時一律發布（週期計時器與首次開啟）；false 時距上一次刷新未滿 30 秒即不發布，
-   *   回傳目前的發布尾端（回前景）。
-   */
-  private refresh(force = false): Promise<void> {
-    if (this.closed) return this.pending;
-    const requestedAt = (this.input.now ?? Date.now)();
-    if (!force && requestedAt < this.nextRefreshAt) return this.pending;
-    this.nextRefreshAt = requestedAt + ROOM_REANNOUNCE_INTERVAL_MS;
-    this.pending = this.pending
-      .catch(() => undefined)
-      .then(async () => {
-        if (this.closed) return;
-        const host = this.input.hostDetails;
-        const exclusionSeq = host?.exclusionSeq?.() ?? 0;
-        const roster = host?.roster?.() ?? null;
-        const acks = host?.acks?.() ?? [];
-        const payload: RoomTopicPayload =
-          host === undefined
-            ? {
-                type: 'room-presence',
-                roomId: this.input.roomId,
-                peerId: this.input.localPeerId,
-                hostPeerId: this.input.hostPeerId,
-                hostEpoch: this.input.hostEpoch,
-                admissionAttempt: this.admissionAttempt,
-                ttl: ROOM_PRESENCE_LEASE_TTL_MS,
-              }
-            : {
-                type: 'room-announce',
-                roomId: this.input.roomId,
-                hostPeerId: this.input.hostPeerId,
-                hostEpoch: this.input.hostEpoch,
-                exclusionSeq,
-                ...(host.succession === undefined ? {} : { succession: host.succession }),
-                ...(roster === null || roster.payload.exclusionSeq !== exclusionSeq
-                  ? {}
-                  : { roster: embedSigned(roster) }),
-                ...(acks.length === 0 ? {} : { acks: acks.map((ack) => embedSigned(ack)) }),
-                signalingEndpoint: host.signalingEndpoint,
-                gossipSignaling: true,
-                clientVersion: host.clientVersion,
-                ...host.snapshot(),
-                startsAt: (this.input.now ?? Date.now)(),
-                ttl: ROOM_PRESENCE_LEASE_TTL_MS,
-              };
-        let published: SignedPayload<RoomTopicPayload>;
-        try {
-          published = await this.publishOrKeepLocal(payload);
-        } catch (error) {
-          this.publishFailingSince ??= (this.input.now ?? Date.now)();
-          throw error;
-        }
-        this.publishFailingSince = null;
-        this.input.table.handleMessage(published);
-        this.input.table.noteCorroborated(this.input.roomId, this.input.localPeerId);
-      });
-    return this.pending;
+  /** 依角色發布公告或租約，並將已簽的內容寫入 discovery table。 */
+  private async publishCurrent(): Promise<void> {
+    const host = this.input.hostDetails;
+    const exclusionSeq = host?.exclusionSeq?.() ?? 0;
+    const roster = host?.roster?.() ?? null;
+    const acks = host?.acks?.() ?? [];
+    const payload: RoomTopicPayload =
+      host === undefined
+        ? {
+            type: 'room-presence',
+            roomId: this.input.roomId,
+            peerId: this.input.localPeerId,
+            hostPeerId: this.input.hostPeerId,
+            hostEpoch: this.input.hostEpoch,
+            admissionAttempt: this.admissionAttempt,
+            ttl: ROOM_PRESENCE_LEASE_TTL_MS,
+          }
+        : {
+            type: 'room-announce',
+            roomId: this.input.roomId,
+            hostPeerId: this.input.hostPeerId,
+            hostEpoch: this.input.hostEpoch,
+            exclusionSeq,
+            ...(host.succession === undefined ? {} : { succession: host.succession }),
+            ...(roster === null || roster.payload.exclusionSeq !== exclusionSeq
+              ? {}
+              : { roster: embedSigned(roster) }),
+            ...(acks.length === 0 ? {} : { acks: acks.map((ack) => embedSigned(ack)) }),
+            signalingEndpoint: host.signalingEndpoint,
+            gossipSignaling: true,
+            clientVersion: host.clientVersion,
+            ...host.snapshot(),
+            startsAt: (this.input.now ?? Date.now)(),
+            ttl: ROOM_PRESENCE_LEASE_TTL_MS,
+          };
+    const published = await this.publishOrKeepLocal(payload);
+    this.input.table.handleMessage(published);
+    this.input.table.noteCorroborated(this.input.roomId, this.input.localPeerId);
   }
 }

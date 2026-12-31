@@ -51,12 +51,11 @@ export function base36Spelling(cid: string): string {
 }
 
 /**
- * base58btc CID 字串中某一個字元換成字母表以外的字元，且 multiformats 仍解析得出版本、codec 與
- * multihash 種類與長度都相同的 CID。由尾端往前找第一個符合的位置。
+ * base58btc CID 字串中某一個字元換成字母表以外的字元。由尾端往前找 multiformats 解析得出版本、
+ * codec 與 multihash 種類與長度都相同的位置；每個位置都無法解析時，換掉最後一個字元。
  *
  * @param cid 標準 base58btc 字串（`z` 前綴）。
- * @returns 含字母表以外字元、仍可解析的字串。
- * @throws Error 找不到符合的位置。
+ * @returns 含字母表以外字元的字串。
  */
 export function base58WithCharOutsideAlphabet(cid: string): string {
   const original = CID.parse(cid, base58btc);
@@ -75,7 +74,7 @@ export function base58WithCharOutsideAlphabet(cid: string): string {
       // 這個位置換字元後無法解析，改試前一個位置。
     }
   }
-  throw new Error('no parseable spelling with a character outside the base58 alphabet');
+  return `${cid.slice(0, -1)}${OUTSIDE_BASE58_ALPHABET}`;
 }
 
 /**

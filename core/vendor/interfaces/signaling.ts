@@ -29,6 +29,8 @@ export interface SignalingProvider {
   openSession(input: {
     readonly localPeerId: PeerId;
     readonly scope: string;
+    /** 中止時放棄開啟、以失敗結束；中止之後不送出註冊。 */
+    readonly signal?: AbortSignal;
   }): Promise<Result<SignalingSession>>;
   isHealthy(): Promise<boolean>;
 }

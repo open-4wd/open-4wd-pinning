@@ -1,6 +1,6 @@
 /**
  * peer-discovery — 節點發現：libp2p 節點組態／身分橋接／DHT provider 查找／
- * Circuit Relay 保留／GossipSub 簽章收發／房間發現表／topic 限流／Peer Scoring／
+ * Circuit Relay 保留／GossipSub 簽章收發／房間訊息共用的題目與序號／topic 限流／Peer Scoring／
  * GossipSub signaling fallback／bootstrap 清單。
  */
 export { libp2pPrivateKeyFromSeed, type Libp2pPrivateKey } from './identity';
@@ -41,29 +41,12 @@ export {
 export {
   createTopicNamespace,
   topicNamespaceFromLedgerAddress,
-  type RoomAnnouncePayload,
-  type RoomClosePayload,
-  type RoomTopicPayload,
+  type RoomPayloadCheck,
   type Topic,
   type TopicNamespace,
 } from './topics';
 export { TopicRateLimiter } from './rate-limiter';
-export {
-  ROOM_REANNOUNCE_INTERVAL_MS,
-  ROOM_PRESENCE_LEASE_TTL_MS,
-  ROOM_PRESENCE_MAX_PEERS,
-  ROOM_TTL_MAX_MS,
-  ROOM_PENDING_LEASE_WAIT_MS,
-  ROOM_PENDING_LEASES_MAX,
-  RoomDiscoveryTable,
-  type RoomAnnouncement,
-  type PublicRoomPresence,
-} from './room-discovery';
-export {
-  GossipRoomPresence,
-  type GossipRoomPresenceInput,
-  type RoomPresenceTimers,
-} from './room-presence';
+export { ROOM_REANNOUNCE_INTERVAL_MS, ROOM_PRESENCE_LEASE_TTL_MS } from './lease-timing';
 export {
   NoTopicSubscribersError,
   TopicSubscriber,

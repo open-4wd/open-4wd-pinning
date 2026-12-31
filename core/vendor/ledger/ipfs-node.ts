@@ -1,19 +1,19 @@
 /**
  * helia 節點工廠 — libp2p 實例由 peer-discovery createNode 供給（單節點單
  * libp2p、ledger 疊在其上）；blockstore/datastore 預設 IndexedDB（origin storage）。
- * 組合＝createHeliaLight＋withLibp2p(自有節點)＋withBitswap——bitswap 供塊級網路
+ * 組合＝createHeliaLight＋attachLibp2p(自有節點)＋withBitswap——bitswap 供塊級網路
  * 補抓（LRU miss 從已 pin peer／pinning service 抓、新玩家同步 derived state 塊）。
- * ⭐helia 與 @helia/libp2p 皆**靜態**拉 @libp2p/webrtc→Node 端載入即 require
- * node-datachannel（已拒建）——兩者一律動態載入（同 webrtc 前例）；本工廠僅供
- * 瀏覽器 runtime、測試以 LedgerIpfs stub 注入。
- * 生命週期：helia.start() 前 libp2p getter 會 throw（mixin 設計）；注意 helia.stop()
- * 會**連帶 stop 傳入的 libp2p**（mixin 行為）——關閉順序由 app 層統一（ledger 先、
- * helia 殿後）。
+ * ⭐helia 進入點**靜態**拉 @libp2p/webrtc→Node 端載入即 require node-datachannel
+ * （已拒建）——helia 與路由一律動態載入（同 webrtc 前例）；本工廠僅供瀏覽器 runtime、
+ * 測試以 LedgerIpfs stub 注入。
+ * 生命週期：helia.start() 會啟動傳入的 libp2p，helia.stop() 會**連帶 stop 傳入的
+ * libp2p**——關閉順序由 app 層統一（ledger 先、helia 殿後）。
  */
 import { IDBBlockstore } from 'blockstore-idb';
 import { IDBDatastore } from 'datastore-idb';
 import * as dagCbor from '@ipld/dag-cbor';
 import type { CID } from 'multiformats/cid';
+import { attachLibp2p, type AttachableLibp2p } from './attach-libp2p';
 import type { LedgerIpfs } from './orbit-log';
 import type { BorrowedLedgerContentStorage } from './borrowed-content-storage';
 import type { LedgerPins } from './pinned-blocks';
@@ -99,7 +99,7 @@ function heldPins(
  */
 export async function createLedgerIpfs(options: CreateLedgerIpfsOptions): Promise<LedgerIpfs> {
   const { createHeliaLight } = await import('helia');
-  const { withLibp2p } = await import('@helia/libp2p');
+  const { libp2pRouting } = await import('@helia/libp2p/light');
   const { withBitswap } = await import('@helia/bitswap');
   const blockstore =
     options.contentStorage?.blockstore ??
@@ -112,14 +112,15 @@ export async function createLedgerIpfs(options: CreateLedgerIpfsOptions): Promis
     options.datastore ??
     new IDBDatastore(LEDGER_DATASTORE_NAME);
   const helia = withBitswap(
-    withLibp2p(
+    attachLibp2p(
       createHeliaLight({
         blockstore: blockstore as never,
         datastore: datastore as never,
         codecs: [dagCbor],
       }),
-      options.libp2p as never,
-    ),
+      options.libp2p as AttachableLibp2p,
+      libp2pRouting as never,
+    ) as never,
   );
   const ownedStores = (
     options.contentStorage === undefined

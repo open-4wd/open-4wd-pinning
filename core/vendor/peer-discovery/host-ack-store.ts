@@ -3,13 +3,7 @@
  * 房主線的關係決定捨棄的順序。
  */
 import type { PeerId, SignedPayload } from '@open4wd/interfaces';
-import {
-  hostKey,
-  instancesOf,
-  ROOM_HOST_ACKS_MAX,
-  type HostLineage,
-  type RoomHostAckPayload,
-} from './room-succession';
+import { hostKey, ROOM_HOST_ACKS_MAX, type RoomHostAckPayload } from './room-succession';
 import { ROOM_SUCCESSION_LINEAGE_MAX } from './topics';
 
 /** 每位簽署者保存的份數上限：一條房主線（系譜連同本代）的代數。 */
@@ -38,18 +32,34 @@ interface HeldAck {
   readonly fromRoom: boolean;
 }
 
+/** 建立 HostAckScope 所需的房主線內容。 */
+interface AcknowledgedLine {
+  readonly host: PeerId;
+  readonly epoch: number;
+  readonly generations: readonly {
+    readonly predecessor: PeerId;
+    readonly predecessorEpoch: number;
+    readonly predecessorBasis: string | undefined;
+    readonly successorBasis: string;
+    readonly members: readonly { readonly peerId: PeerId }[];
+  }[];
+}
+
 /** 由本機認定的房主線與房內成員建立 HostAckScope。 */
 export function hostAckScope(
-  lines: readonly HostLineage[],
+  lines: readonly AcknowledgedLine[],
   members: Iterable<PeerId> = [],
 ): HostAckScope {
   const signers = new Set(members);
   const hosts = new Set<string>();
   for (const line of lines) {
-    for (const { host, epoch, basis } of instancesOf(line)) hosts.add(hostKey(host, epoch, basis));
+    hosts.add(hostKey(line.host, line.epoch, line.generations.at(-1)?.successorBasis));
     signers.add(line.host);
-    for (const { members: listed } of line.generations)
-      for (const member of listed) signers.add(member);
+    for (const generation of line.generations) {
+      const { predecessor, predecessorEpoch, predecessorBasis } = generation;
+      hosts.add(hostKey(predecessor, predecessorEpoch, predecessorBasis));
+      for (const { peerId } of generation.members) signers.add(peerId);
+    }
   }
   return { signers, hosts };
 }

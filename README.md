@@ -1,6 +1,6 @@
 # open-4wd-pinning
 
-[![CI](https://github.com/xjustloveux/open-4wd-pinning/actions/workflows/cicd.yml/badge.svg?branch=master)](https://github.com/xjustloveux/open-4wd-pinning/actions/workflows/cicd.yml)
+[![CI](https://github.com/open-4wd/open-4wd-pinning/actions/workflows/cicd.yml/badge.svg?branch=master)](https://github.com/open-4wd/open-4wd-pinning/actions/workflows/cicd.yml)
 
 Open4WD 的 pinning 節點公版 Template。節點可依營運者政策保存帳本、檢查點、cold match
 partitions 與 UGC，並可選擇提供 bootstrap、受控 UGC pin/unpin、DMCA 與透明度能力。
@@ -45,7 +45,7 @@ pnpm exec tsx scripts/smoke.ts --strict https://pin.example.org
 
 根 README 只保留最短成功路徑；完整設定值、genesis／rebirth、DMCA、備份、Kubernetes
 workflow 與營運責任，以
-[open-4wd-specs 部署資訊](https://github.com/xjustloveux/open-4wd-specs/blob/master/%E9%83%A8%E7%BD%B2%E8%B3%87%E8%A8%8A/open-4wd-pinning.md)
+[open-4wd-specs 部署資訊](https://github.com/open-4wd/open-4wd-specs/blob/master/%E9%83%A8%E7%BD%B2%E8%B3%87%E8%A8%8A/open-4wd-pinning.md)
 為規格權威。repo 內就地手冊與範本：
 
 - [容量量測與 sizing](deploy/sizing/README.md)
@@ -267,8 +267,8 @@ commitment 的公告取得 bundle。repository variables 是每次部署的信�
 部署的帳本列在工作摘要。
 
 公告檔是 Release 的 `rebirth-announcement.json`，bundle 檔是同一個 Release 的
-`initial-checkpoint-bundle.json`。來源是 `xjustloveux/open-4wd` 的全部 Release，以及規格專案
-`xjustloveux/open-4wd-specs` 標籤為 `rebirth-<主專案標籤>` 的鏡像。跟隨開啟時，每次部署都讀取這兩個
+`initial-checkpoint-bundle.json`。來源是 `open-4wd/open-4wd` 的全部 Release，以及規格專案
+`open-4wd/open-4wd-specs` 標籤為 `rebirth-<主專案標籤>` 的鏡像。跟隨開啟時，每次部署都讀取這兩個
 repository 的 Release 清單，世代 1 也一樣；任一份清單取不到時流程停止。同一條來源帳本、commitment 相同的
 公告視為同一次重生：依主專案、鏡像的次序試，採用第一份通過的，試過而不通過的各份與代碼列入摘要。
 每一代依序核對：
@@ -611,15 +611,15 @@ deploy workflow 只接受營運者 fork 手動 opt-in，不是 CI、build 或 im
 
 ## Open4WD 生態
 
-- [主遊戲](https://github.com/xjustloveux/open-4wd)
-- [規格與部署權威](https://github.com/xjustloveux/open-4wd-specs)
-- [Signaling Template](https://github.com/xjustloveux/open-4wd-signaling)
-- [TURN Template](https://github.com/xjustloveux/open-4wd-turn)
+- [主遊戲](https://github.com/open-4wd/open-4wd)
+- [規格與部署權威](https://github.com/open-4wd/open-4wd-specs)
+- [Signaling Template](https://github.com/open-4wd/open-4wd-signaling)
+- [TURN Template](https://github.com/open-4wd/open-4wd-turn)
 
 ## 貢獻、安全與授權
 
 一般貢獻請使用 GitHub Issue／Pull Request；安全弱點請依
-[Open4WD Security Reporting](https://github.com/xjustloveux/open-4wd-specs/blob/master/%E8%B3%87%E5%AE%89%E8%A6%8F%E7%AF%84.md#101-reporting)
+[Open4WD Security Reporting](https://github.com/open-4wd/open-4wd-specs/blob/master/%E8%B3%87%E5%AE%89%E8%A6%8F%E7%AF%84.md#101-reporting)
 私下回報，不要公開揭露細節。
 
 [MIT](LICENSE)

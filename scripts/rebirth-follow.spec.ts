@@ -444,7 +444,14 @@ describe('rebirth-follow：REBIRTH_RELEASE_TAG', () => {
   });
 
   it.each<[string, () => Partial<RebirthAnnouncement['source']>]>([
-    ['帳本位址', () => ({ ledgerAddress: startEnv['LEDGER_DB_ADDRESS']!.replace(/.$/u, 'x') })],
+    [
+      '帳本位址',
+      () => ({
+        ledgerAddress: startEnv['LEDGER_DB_ADDRESS']!.replace(/.$/u, (last) =>
+          last === 'x' ? 'y' : 'x',
+        ),
+      }),
+    ],
     ['commitment', () => ({ rebirthCommitment: 'a'.repeat(64) })],
   ])(
     '標籤的公告記載的來源%s與前一代的公告不同：以 follow-tag-not-on-path 停止',
@@ -794,9 +801,9 @@ describe('verifyGitHubAttestation', () => {
       'verify',
       args[2],
       '--repo',
-      'xjustloveux/open-4wd',
+      'open-4wd/open-4wd',
       '--signer-workflow',
-      'xjustloveux/open-4wd/.github/workflows/rebirth-release.yml',
+      'open-4wd/open-4wd/.github/workflows/rebirth-release.yml',
     ]);
     expect(basename(args[2]!)).toBe('asset.json');
     expect(content).toEqual(bytes);

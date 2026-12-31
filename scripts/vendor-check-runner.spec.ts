@@ -38,7 +38,7 @@ async function selfContainedFixture(
     join(vendorRoot, 'MANIFEST.json'),
     JSON.stringify({
       schemaVersion: 1,
-      upstreamRepo: 'xjustloveux/open-4wd',
+      upstreamRepo: 'open-4wd/open-4wd',
       ...(upstreamCommit === null ? {} : { upstreamCommit }),
       semanticPackages,
       files: [
@@ -177,7 +177,7 @@ describe('pinning vendor checker upstream commit', () => {
     ).resolves.toBe(0);
 
     expect(fetchFn.mock.calls.map(([url]) => String(url))).toEqual([
-      `https://raw.githubusercontent.com/xjustloveux/open-4wd/${UPSTREAM_COMMIT}/src/ledger/example.ts`,
+      `https://raw.githubusercontent.com/open-4wd/open-4wd/${UPSTREAM_COMMIT}/src/ledger/example.ts`,
     ]);
   });
 

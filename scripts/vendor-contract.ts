@@ -21,8 +21,8 @@ export const PINNED_PACKAGES = [
   '@libp2p/ping',
   '@libp2p/websockets',
   '@libp2p/webrtc',
-  '@chainsafe/libp2p-noise',
-  '@chainsafe/libp2p-yamux',
+  '@libp2p/noise',
+  '@libp2p/yamux',
   '@multiformats/multiaddr',
 ] as const;
 
@@ -37,7 +37,7 @@ export interface VendorManifestEntry {
 
 export interface VendorManifest {
   schemaVersion: 1;
-  upstreamRepo: 'xjustloveux/open-4wd';
+  upstreamRepo: 'open-4wd/open-4wd';
   /** 同步來源的主 repo 提交雜湊；同步寫入的 vendored 檔取自該提交內同路徑的 blob。 */
   upstreamCommit: string;
   semanticPackages: Record<string, string>;
