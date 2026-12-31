@@ -83,7 +83,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: open-4wd/open-4wd-specs
-          ref: d594981edaaee4fbe84374f964cdaece34772f2f
+          ref: cbbbd074eac353e5291983e06907b414e79a0123
           path: .ci/open-4wd-specs
           lfs: false
       - name: Verify pinning-owned rule trace
