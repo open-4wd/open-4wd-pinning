@@ -43,9 +43,9 @@ import {
 } from './initial-checkpoint-bundle-download';
 
 /** 發布公告的主專案。 */
-export const REBIRTH_MAIN_REPOSITORY = 'xjustloveux/open-4wd';
+export const REBIRTH_MAIN_REPOSITORY = 'open-4wd/open-4wd';
 /** 鏡像公告的規格專案；鏡像 Release 的標籤是主專案的標籤加上前綴。 */
-export const REBIRTH_MIRROR_REPOSITORY = 'xjustloveux/open-4wd-specs';
+export const REBIRTH_MIRROR_REPOSITORY = 'open-4wd/open-4wd-specs';
 const MIRROR_TAG_PREFIX = 'rebirth-';
 /** 簽出建置來源證明的發布 workflow。 */
 const SIGNER_WORKFLOW = `${REBIRTH_MAIN_REPOSITORY}/.github/workflows/rebirth-release.yml`;

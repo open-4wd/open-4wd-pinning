@@ -801,9 +801,9 @@ describe('verifyGitHubAttestation', () => {
       'verify',
       args[2],
       '--repo',
-      'xjustloveux/open-4wd',
+      'open-4wd/open-4wd',
       '--signer-workflow',
-      'xjustloveux/open-4wd/.github/workflows/rebirth-release.yml',
+      'open-4wd/open-4wd/.github/workflows/rebirth-release.yml',
     ]);
     expect(basename(args[2]!)).toBe('asset.json');
     expect(content).toEqual(bytes);

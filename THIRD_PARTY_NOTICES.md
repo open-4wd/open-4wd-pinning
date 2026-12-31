@@ -2,7 +2,7 @@
 
 本 repo 以 [MIT](LICENSE) 授權。下列檔案含有改寫自第三方 MIT 授權專案的程式碼，依 MIT
 條款附上原始版權與許可聲明。`core/vendor/` 內的檔案由主專案
-[open-4wd](https://github.com/xjustloveux/open-4wd)（MIT）同步而來，來源路徑與 SHA-256 見
+[open-4wd](https://github.com/open-4wd/open-4wd)（MIT）同步而來，來源路徑與 SHA-256 見
 [core/vendor/MANIFEST.json](core/vendor/MANIFEST.json)。
 
 ## @orbitdb/core

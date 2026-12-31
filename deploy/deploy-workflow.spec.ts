@@ -349,7 +349,7 @@ const COMMITMENT = `${'0123456789abcdef'.repeat(4)}`;
 const DIGITS_ONLY_COMMITMENT = '1'.repeat(64);
 
 const BUNDLE_URL =
-  'https://github.com/xjustloveux/open-4wd/releases/download/v2.0.0/initial-checkpoint-bundle.json';
+  'https://github.com/open-4wd/open-4wd/releases/download/v2.0.0/initial-checkpoint-bundle.json';
 
 /** fail-closed 與渲染步驟用到的環境變數：世代 1 的合法值。 */
 const generationOneEnv: Record<string, string> = {
@@ -651,7 +651,10 @@ describe('deploy workflow 的渲染步驟依世代渲染設定', () => {
     ['是空字串', ''],
     ['不是 https', BUNDLE_URL.replace('https:', 'http:')],
     ['在另一個主機', BUNDLE_URL.replace('github.com', 'example.org')],
-    ['屬於另一個 repository', BUNDLE_URL.replace('/open-4wd/', '/open-4wd-pinning/')],
+    [
+      '屬於另一個 repository',
+      BUNDLE_URL.replace('/open-4wd/releases/', '/open-4wd-pinning/releases/'),
+    ],
     ['指向另一個檔名', BUNDLE_URL.replace('initial-checkpoint-bundle', 'other')],
     ['的標籤含有斜線', BUNDLE_URL.replace('v2.0.0', 'v2.0.0/x')],
     ['含單引號', BUNDLE_URL.replace('v2.0.0', "v2'.0.0")],
@@ -667,7 +670,7 @@ describe('deploy workflow 的渲染步驟依世代渲染設定', () => {
   });
 
   it('規格專案鏡像 Release 的 bundle 網址原樣渲染', () => {
-    const value = BUNDLE_URL.replace('/open-4wd/', '/open-4wd-specs/').replace(
+    const value = BUNDLE_URL.replace('/open-4wd/releases/', '/open-4wd-specs/releases/').replace(
       'v2.0.0',
       'rebirth-v2.0.0',
     );

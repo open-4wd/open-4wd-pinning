@@ -18,7 +18,7 @@ interface PackageJson {
   devDependencies?: Record<string, string>;
 }
 
-const UPSTREAM_REPO = 'xjustloveux/open-4wd';
+const UPSTREAM_REPO = 'open-4wd/open-4wd';
 const defaultRepoRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 const sha256 = (data: Buffer | string): string => createHash('sha256').update(data).digest('hex');
 

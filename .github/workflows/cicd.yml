@@ -82,7 +82,7 @@ jobs:
       - name: Checkout immutable public Specs for owner-scoped trace
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: xjustloveux/open-4wd-specs
+          repository: open-4wd/open-4wd-specs
           ref: d594981edaaee4fbe84374f964cdaece34772f2f
           path: .ci/open-4wd-specs
           lfs: false
@@ -91,7 +91,7 @@ jobs:
 
   # 只作為官方上游 branch protection 的語言中立品質檢查；不被 build、test 或發布 job needs。
   comment-quality:
-    if: github.repository == 'xjustloveux/open-4wd-pinning'
+    if: github.repository == 'open-4wd/open-4wd-pinning'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

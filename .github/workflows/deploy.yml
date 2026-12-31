@@ -142,7 +142,7 @@ jobs:
                       raise SystemExit('LEDGER_INITIAL_CHECKPOINT_BUNDLE_* must not be set when REBIRTH_FOLLOW is off')
               else:
                   # 只收主專案與規格專案 Release 的下載網址，標籤只收英數字、點、底線與連字號。
-                  require(r'https://github\.com/xjustloveux/open-4wd(?:-specs)?/releases/download/[A-Za-z0-9._-]+/initial-checkpoint-bundle\.json', bundle_url, 'LEDGER_INITIAL_CHECKPOINT_BUNDLE_URL')
+                  require(r'https://github\.com/open-4wd/open-4wd(?:-specs)?/releases/download/[A-Za-z0-9._-]+/initial-checkpoint-bundle\.json', bundle_url, 'LEDGER_INITIAL_CHECKPOINT_BUNDLE_URL')
                   require(r'[0-9a-f]{64}', bundle_sha256, 'LEDGER_INITIAL_CHECKPOINT_BUNDLE_SHA256')
                   require(r'[1-9][0-9]{0,15}', bundle_bytes, 'LEDGER_INITIAL_CHECKPOINT_BUNDLE_BYTES')
               # 一次性下載與自備的 volume 都在這個路徑提供 bundle 檔。

@@ -90,7 +90,7 @@ export async function syncVendor(
 
   const manifest: VendorManifest = {
     schemaVersion: 1,
-    upstreamRepo: 'xjustloveux/open-4wd',
+    upstreamRepo: 'open-4wd/open-4wd',
     upstreamCommit: upstream.commit,
     semanticPackages,
     files: entries,

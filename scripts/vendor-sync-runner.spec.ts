@@ -94,7 +94,7 @@ describe('pinning vendor sync semantic package contract', () => {
 
     const manifest = JSON.parse(await readFile(join(paths.vendorRoot, 'MANIFEST.json'), 'utf8'));
     expect(manifest.schemaVersion).toBe(1);
-    expect(manifest.upstreamRepo).toBe('xjustloveux/open-4wd');
+    expect(manifest.upstreamRepo).toBe('open-4wd/open-4wd');
     expect(manifest.semanticPackages).toEqual(
       Object.fromEntries(PINNED_PACKAGES.map((name) => [name, '^1.2.3'])),
     );
